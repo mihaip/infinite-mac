@@ -53,7 +53,7 @@ const PREVIEW_SCALE = 2;
 STANDARD_ICON_TYPES.map(iconType =>
     registerResourcePreviewer(iconType, {
         type: "bitmap",
-        generator: event => decodeStandardIcons(iconType, event.data),
+        generator: decodeStandardIcons,
     })
 );
 
