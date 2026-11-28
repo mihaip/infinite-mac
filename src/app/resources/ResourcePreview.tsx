@@ -5,8 +5,8 @@ import {
     type ResourcePreviewImage,
 } from "@/emulator/ui/resource-preview";
 import {
-    decodeMonochromeIcons,
-    MONOCHROME_ICON_TYPES,
+    decodeStandardIcons,
+    STANDARD_ICON_TYPES,
 } from "@/emulator/common/toolbox/icons";
 import "@/app/resources/ResourcePreview.css";
 
@@ -50,10 +50,10 @@ function ResourcePreviewImages({
 
 const PREVIEW_SCALE = 2;
 
-MONOCHROME_ICON_TYPES.map(iconType =>
+STANDARD_ICON_TYPES.map(iconType =>
     registerResourcePreviewer(iconType, {
         type: "bitmap",
-        generator: event => decodeMonochromeIcons(iconType, event.data),
+        generator: event => decodeStandardIcons(iconType, event.data),
     })
 );
 
