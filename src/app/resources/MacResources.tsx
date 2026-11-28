@@ -1,5 +1,6 @@
 import {Drawer, DrawerContents, DrawerHeader} from "@/controls/Drawer";
 import {Input} from "@/controls/Input";
+import {ResourcePreview} from "@/app/resources/ResourcePreview";
 import resourcesIcon from "@/Images/Resources.png";
 import {
     useCallback,
@@ -14,8 +15,9 @@ import {
     createResourceEventSearchPredicate,
     formatResourceEventSource,
 } from "@/emulator/ui/resource-events";
+import {hasResourcePreview} from "@/emulator/ui/resource-preview";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
-import "@/app/MacResources.css";
+import "@/app/resources/MacResources.css";
 
 export function MacResources({events}: {events: EmulatorResourceEvents}) {
     const [search, setSearch] = useState("");
@@ -123,7 +125,7 @@ function ResourceEventsHeader({
                 aria-label="Filter resources"
                 placeholder="Filter resources…"
                 title={
-                    'Combine words, "quoted phrases", type:ICON, id:128, name:"About", file:Finder, and app:TeachText.'
+                    'Combine words, "quoted phrases", type:ICON, id:128, name:"About", file:Finder, app:TeachText, has:preview, and is:icon.'
                 }
                 spellCheck={false}
                 value={search}
@@ -176,7 +178,11 @@ function ResourceEvent({event}: {event: ResourceLoadEvent}) {
                 {event.data.byteLength.toLocaleString()} bytes
             </div>
             {event.processName && <div>Loaded by {event.processName}</div>}
-            <pre>{hexSnippet(event.data)}</pre>
+            {hasResourcePreview(event) ? (
+                <ResourcePreview event={event} />
+            ) : (
+                <pre>{hexSnippet(event.data)}</pre>
+            )}
         </div>
     );
 }

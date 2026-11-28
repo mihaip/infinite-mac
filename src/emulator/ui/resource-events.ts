@@ -3,6 +3,8 @@ import {
     type ResourceLoadEvent,
 } from "@/emulator/common/resource-events";
 import {parseSearchQuery} from "@/lib/search";
+import {isIconResource} from "@/emulator/common/toolbox/icons";
+import {hasResourcePreview} from "@/emulator/ui/resource-preview";
 
 // Session history outlives the drawer. Only a new worker clears the captures.
 export class EmulatorResourceEvents {
@@ -89,6 +91,12 @@ export function createResourceEventSearchPredicate(
                         event.processName?.toLowerCase().includes(term.value) ??
                         false
                     );
+                case "has":
+                    return (
+                        term.value === "preview" && hasResourcePreview(event)
+                    );
+                case "is":
+                    return term.value === "icon" && isIconResource(event.type);
                 default:
                     return false;
             }

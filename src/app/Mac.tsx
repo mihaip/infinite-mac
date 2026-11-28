@@ -72,7 +72,7 @@ import {
     useHasEmulatorStats,
 } from "@/emulator/ui/stats";
 import {EmulatorLogging} from "@/app/EmulatorLogging";
-import {MacResources} from "@/app/MacResources";
+import {MacResources} from "@/app/resources/MacResources";
 import {MacEthernetStatus} from "@/app/MacEthernetStatus";
 import {saveAs} from "file-saver";
 import {CloudflareWorkerEthernetProvider} from "@/net/CloudflareWorkerEthernetProvider";

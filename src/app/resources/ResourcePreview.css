@@ -1,0 +1,25 @@
+.ResourcePreviewImages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.ResourcePreviewImages img {
+    display: block;
+    padding: 4px;
+    border: 1px solid #bbb;
+    background: repeating-conic-gradient(#e8e8e8 0% 25%, #fff 0% 50%) 0 / 8px
+        8px;
+    image-rendering: pixelated;
+}
+
+.ResourcePreviewError {
+    color: #f33;
+    border: 1px solid #bbb;
+    padding: 8px;
+    max-width: 64px;
+    min-height: 64px;
+    font-size: 9px;
+}
