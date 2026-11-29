@@ -1,18 +1,13 @@
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {type ReactElement} from "react";
+import {type DecodedBitmap} from "@/emulator/common/toolbox/bitmaps";
 
 type ResourcePreviewer =
     | {
           type: "bitmap";
-          generator: (event: ResourceLoadEvent) => ResourcePreviewBitmap[];
+          generator: (event: ResourceLoadEvent) => DecodedBitmap[];
       }
     | {type: "react"; generator: (event: ResourceLoadEvent) => ReactElement};
-
-type ResourcePreviewBitmap = {
-    width: number;
-    height: number;
-    rgba: Uint8ClampedArray;
-};
 
 const previewers = new Map<string, ResourcePreviewer>();
 
@@ -68,11 +63,12 @@ export type ResourcePreviewImage = {
     width: number;
     height: number;
     src: string;
+    hotspot?: DecodedBitmap["hotspot"];
 };
 
 function generateResourceBitmapPreview(
     event: ResourceLoadEvent,
-    generator: (event: ResourceLoadEvent) => ResourcePreviewBitmap[]
+    generator: (event: ResourceLoadEvent) => DecodedBitmap[]
 ): readonly ResourcePreviewImage[] {
     const cached = bitmapPreviews.get(event);
     if (cached) {
@@ -85,24 +81,28 @@ function generateResourceBitmapPreview(
 
 const bitmapPreviews = new WeakMap<ResourceLoadEvent, ResourcePreviewImage[]>();
 
-function generateBitmapImage(
-    bitmap: ResourcePreviewBitmap
-): ResourcePreviewImage {
+function generateBitmapImage({
+    width,
+    height,
+    hotspot,
+    rgba,
+}: DecodedBitmap): ResourcePreviewImage {
     // TODO: consider OffscreenCanvas and convertToBlob() if we're OK with
     // async conversion
     const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+    canvas.width = width;
+    canvas.height = height;
     const context = canvas.getContext("2d");
     if (!context) {
         throw new Error("Could not create icon canvas context");
     }
-    const image = context.createImageData(bitmap.width, bitmap.height);
-    image.data.set(bitmap.rgba);
+    const image = context.createImageData(width, height);
+    image.data.set(rgba);
     context.putImageData(image, 0, 0);
     return {
-        width: bitmap.width,
-        height: bitmap.height,
+        width,
+        height,
         src: canvas.toDataURL(),
+        hotspot,
     };
 }

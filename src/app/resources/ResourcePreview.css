@@ -6,13 +6,29 @@
     margin-top: 8px;
 }
 
-.ResourcePreviewImages img {
-    display: block;
+.ResourcePreviewImages-Frame {
     padding: 4px;
     border: 1px solid #bbb;
     background: repeating-conic-gradient(#e8e8e8 0% 25%, #fff 0% 50%) 0 / 8px
         8px;
+}
+
+.ResourcePreviewImages-Bitmap {
+    position: relative;
+}
+
+.ResourcePreviewImages img {
+    display: block;
     image-rendering: pixelated;
+}
+
+.ResourcePreviewImages-Hotspot {
+    position: absolute;
+    color: #e00;
+    font:
+        bold 9px/1 Arial,
+        sans-serif;
+    transform: translate(-50%, -50%);
 }
 
 .ResourcePreviewError {

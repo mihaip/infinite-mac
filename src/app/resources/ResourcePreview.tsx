@@ -9,6 +9,7 @@ import {
     STANDARD_ICON_TYPES,
 } from "@/emulator/common/toolbox/icons";
 import "@/app/resources/ResourcePreview.css";
+import {decodeCursor} from "@/emulator/common/toolbox/cursors";
 
 export function ResourcePreview({event}: {event: ResourceLoadEvent}) {
     const preview = generateResourcePreview(event);
@@ -34,15 +35,30 @@ function ResourcePreviewImages({
     return (
         <div className="ResourcePreviewImages">
             {images.map((image, index) => (
-                <img
-                    key={index}
-                    src={image.src}
-                    width={image.width * PREVIEW_SCALE}
-                    height={image.height * PREVIEW_SCALE}
-                    alt={`${event.type} ${event.resourceId}${
-                        images.length > 1 ? `, image ${index + 1}` : ""
-                    }`}
-                />
+                <div className="ResourcePreviewImages-Frame" key={index}>
+                    <div className="ResourcePreviewImages-Bitmap">
+                        <img
+                            src={image.src}
+                            width={image.width * PREVIEW_SCALE}
+                            height={image.height * PREVIEW_SCALE}
+                            alt={`${event.type} ${event.resourceId}${
+                                images.length > 1 ? `, image ${index + 1}` : ""
+                            }`}
+                        />
+                        {image.hotspot && (
+                            <span
+                                className="ResourcePreviewImages-Hotspot"
+                                style={{
+                                    left:
+                                        (image.hotspot.x + 0.5) * PREVIEW_SCALE,
+                                    top:
+                                        (image.hotspot.y + 0.5) * PREVIEW_SCALE,
+                                }}>
+                                ×
+                            </span>
+                        )}
+                    </div>
+                </div>
             ))}
         </div>
     );
@@ -56,6 +72,11 @@ STANDARD_ICON_TYPES.map(iconType =>
         generator: decodeStandardIcons,
     })
 );
+
+registerResourcePreviewer("CURS", {
+    type: "bitmap",
+    generator: decodeCursor,
+});
 
 function ResourcePreviewError({message}: {message: string}) {
     return (
