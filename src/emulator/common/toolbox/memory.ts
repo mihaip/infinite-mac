@@ -1,5 +1,6 @@
 import {LowMem} from "@/emulator/common/toolbox/lowmem";
 import {pstring} from "@/emulator/common/toolbox/strings";
+import {BinaryReader, type BinaryType} from "@/lib/binary";
 
 /**
  * Borrowed RAM/ROM regions for one synchronous observation. Each read must fit
@@ -21,6 +22,15 @@ export class MacMemoryReader {
     /** Create region views; adapters supply ordered, non-overlapping regions. */
     static fromRegions(regions: readonly MacMemoryRegion[]): MacMemoryReader {
         return new MacMemoryReader(regions.map(createRegionView));
+    }
+
+    /**
+     * Read a binary layout without interpreting its pointer fields.
+     */
+    read<T>(address: number, type: BinaryType<T>): T {
+        return new BinaryReader(this.bytes(address, type.byteLength)).read(
+            type
+        );
     }
 
     bytes(address: number, length: number): Uint8Array {

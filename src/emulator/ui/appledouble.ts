@@ -1,4 +1,5 @@
 import {fixArchiveFinderInfo} from "@/emulator/common/toolbox/finder";
+import {BinaryReader, struct, bytes, u16, u32} from "@/lib/binary";
 
 const APPLEDOUBLE_MAGIC = 0x00051607;
 const APPLEDOUBLE_VERSION = 0x00020000;
@@ -13,25 +14,20 @@ export function parseAppleDouble(
     resourceFork?: Blob;
     metadata?: Blob;
 } {
-    const data = new DataView(buffer);
-    const magic = data.getUint32(0);
+    const reader = new BinaryReader(new Uint8Array(buffer));
+    const {magic, version, entryCount} = reader.read(AppleDoubleHeader);
     if (magic !== APPLEDOUBLE_MAGIC) {
         throw new Error(`Invalid AppleDouble magic ${magic.toString(16)}`);
     }
-    const version = data.getUint32(4);
     if (version !== APPLEDOUBLE_VERSION) {
         throw new Error(`Invalid AppleDouble version ${version.toString(16)}`);
     }
 
-    const entryCount = data.getUint16(24);
-    let cursor = 26;
     let resourceFork;
     let metadata;
     for (let i = 0; i < entryCount; i++) {
-        const entryID = data.getUint32(cursor);
-        const offset = data.getUint32(cursor + 4);
-        const length = data.getUint32(cursor + 8);
-        switch (entryID) {
+        const {id, offset, length} = reader.read(AppleDoubleEntry);
+        switch (id) {
             case RESOURCE_FORK_ID:
                 resourceFork = new Blob([
                     buffer.slice(offset, offset + length),
@@ -45,10 +41,9 @@ export function parseAppleDouble(
             }
             default:
                 console.log(
-                    `Ignoring unexpected entry ID ${entryID} found in ${name}`
+                    `Ignoring unexpected entry ID ${id} found in ${name}`
                 );
         }
-        cursor += 12;
     }
 
     return {resourceFork, metadata};
@@ -76,10 +71,8 @@ export function buildAppleDouble(
         return undefined;
     }
 
-    // Header: 4 (magic) + 4 (version) + 16 (filler) + 2 (entryCount)
-    const headerSize = 4 + 4 + 16 + 2;
-    const tocSize = entries.length * 12; // 12 bytes per entry: id, offset, length
-    const dataOffset = headerSize + tocSize;
+    const tocSize = entries.length * AppleDoubleEntry.byteLength;
+    const dataOffset = AppleDoubleHeader.byteLength + tocSize;
     const totalSize =
         dataOffset + entries.reduce((s, e) => s + e.data.length, 0);
 
@@ -95,16 +88,25 @@ export function buildAppleDouble(
     view.setUint16(24, entries.length);
 
     // Write TOC and payloads
-    let tocCursor = 26;
+    let tocCursor = AppleDoubleHeader.byteLength;
     let payloadCursor = dataOffset;
     for (const {id, data} of entries) {
         view.setUint32(tocCursor + 0, id);
         view.setUint32(tocCursor + 4, payloadCursor);
         view.setUint32(tocCursor + 8, data.length);
         out.set(data, payloadCursor);
-        tocCursor += 12;
+        tocCursor += AppleDoubleEntry.byteLength;
         payloadCursor += data.length;
     }
 
     return new Uint8Array(buffer);
 }
+
+const AppleDoubleHeader = struct({
+    magic: u32,
+    version: u32,
+    filler: bytes(16),
+    entryCount: u16,
+});
+
+const AppleDoubleEntry = struct({id: u32, offset: u32, length: u32});

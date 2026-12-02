@@ -1,5 +1,14 @@
 import {type ReadableDisk} from "@/emulator/common/toolbox/disks";
 import {pstring} from "@/emulator/common/toolbox/strings";
+import {
+    BinaryReader,
+    struct,
+    i8,
+    u8,
+    u16,
+    u32,
+    type BinaryValueOf,
+} from "@/lib/binary";
 
 /**
  * @fileoverview Helpers for dealing with HFS volumes and on-disk data
@@ -68,8 +77,8 @@ export function readHFSDirectoryThread(volume: HFSVolume, directoryId: number) {
     for (let depth = 0; nodeNumber && depth < MAX_BTREE_DEPTH; depth++) {
         const data = readCatalog(volume, nodeNumber * nodeSize, nodeSize);
         const node = view(data);
-        const offsets = recordOffsets(node);
-        const kind = node.getInt8(NodeDescriptorFields.kind);
+        const {kind, numRecords} = new BinaryReader(data).read(NodeDescriptor);
+        const offsets = recordOffsets(node, numRecords);
         if (kind === INDEX_NODE) {
             let child = 0;
             for (const offset of offsets) {
@@ -123,7 +132,18 @@ export type HFSVolume = {
     disk: ReadableDisk;
 };
 
-type Extent = {start: number; count: number};
+type Extent = BinaryValueOf<typeof ExtentDescriptor>;
+
+// HFS layouts from Apple's hfs_format.h (linked below).
+const ExtentDescriptor = struct({start: u16, count: u16});
+const NodeDescriptor = struct({
+    fLink: u32,
+    bLink: u32,
+    kind: i8,
+    height: u8,
+    numRecords: u16,
+    reserved: u16,
+});
 
 const BLOCK_SIZE = 512;
 const HFS_SIGNATURE = 0x4244; // 'BD'
@@ -133,7 +153,6 @@ const MAX_BTREE_DEPTH = 16;
 const FILE_NAME_MAX_LENGTH = 31;
 const VOLUME_NAME_MAX_LENGTH = 27;
 const MASTER_DIRECTORY_BLOCK_SIZE = 162;
-const NODE_DESCRIPTOR_SIZE = 14;
 const MIN_CATALOG_KEY_LENGTH = 6;
 const MIN_NODE_SIZE = 256;
 const MAX_NODE_SIZE = 32768;
@@ -161,13 +180,8 @@ enum PartitionMapFields {
 }
 
 enum BTreeHeaderFields {
-    rootNode = NODE_DESCRIPTOR_SIZE + 2,
-    nodeSize = NODE_DESCRIPTOR_SIZE + 18,
-}
-
-enum NodeDescriptorFields {
-    kind = 8,
-    numRecords = 10,
+    rootNode = NodeDescriptor.byteLength + 2,
+    nodeSize = NodeDescriptor.byteLength + 18,
 }
 
 enum CatalogKeyFields {
@@ -225,12 +239,11 @@ function volumeAt(disk: ReadableDisk, start: number): HFSVolume | undefined {
         throw new Error("Invalid HFS allocation block size");
     }
     const catalogExtents: Extent[] = [];
+    const extents = new BinaryReader(data).at(
+        MasterDirectoryBlockFields.drCTExtRec
+    );
     for (let index = 0; index < 3; index++) {
-        const offset = MasterDirectoryBlockFields.drCTExtRec + index * 4;
-        const extent = {
-            start: mdb.getUint16(offset),
-            count: mdb.getUint16(offset + 2),
-        };
+        const extent = extents.read(ExtentDescriptor);
         if (extent.count) catalogExtents.push(extent);
     }
     const covered = catalogExtents.reduce(
@@ -302,15 +315,14 @@ function readCatalog(
     throw new Error("HFS catalog extents do not cover the requested range");
 }
 
-function recordOffsets(node: DataView): number[] {
-    const count = node.getUint16(NodeDescriptorFields.numRecords);
+function recordOffsets(node: DataView, count: number): number[] {
     const tableStart = node.byteLength - (count + 1) * 2;
-    if (tableStart < NODE_DESCRIPTOR_SIZE)
+    if (tableStart < NodeDescriptor.byteLength)
         throw new Error("Invalid HFS node record count");
     const offsets: number[] = [];
     for (let index = 0; index < count; index++) {
         const offset = node.getUint16(node.byteLength - (index + 1) * 2);
-        if (offset < NODE_DESCRIPTOR_SIZE || offset >= tableStart)
+        if (offset < NodeDescriptor.byteLength || offset >= tableStart)
             throw new Error("Invalid HFS node record offset");
         offsets.push(offset);
     }

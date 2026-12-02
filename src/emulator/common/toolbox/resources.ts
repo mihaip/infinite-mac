@@ -1,6 +1,7 @@
 import {type MacMemoryReader} from "@/emulator/common/toolbox/memory";
 import {LowMem} from "@/emulator/common/toolbox/lowmem";
 import {fourCCToString} from "@/emulator/common/toolbox/fourcc";
+import {struct, i16, u16, u32} from "@/lib/binary";
 
 /**
  * Read the resource ID and name offset from Apple's ReferenceEntry.
@@ -14,14 +15,11 @@ function readResourceReferenceEntry(
     if (!address) {
         throw new Error("Invalid resource reference entry address");
     }
-    const entry = memory.subarray(
-        address,
-        address + RESOURCE_REFERENCE_ENTRY_SIZE
-    );
+    const entry = memory.read(address, ReferenceEntry);
     return {
         address,
-        id: entry.i16(ReferenceEntryFields.rID),
-        nameOffset: entry.u16(ReferenceEntryFields.rNameOffset),
+        id: entry.rID,
+        nameOffset: entry.rNameOffset,
     };
 }
 
@@ -56,7 +54,7 @@ export function readResourceMetadata(
         const mapHeader = readResourceMapHeader(mapMemory, 0);
         if (
             referenceEntry.address < base ||
-            referenceEntry.address + RESOURCE_REFERENCE_ENTRY_SIZE >
+            referenceEntry.address + ReferenceEntry.byteLength >
                 base + block.size
         ) {
             map = mapHeader.nextMapHandle;
@@ -66,26 +64,23 @@ export function readResourceMetadata(
         const count = (mapMemory.u16(typeBase) + 1) & RESOURCE_COUNT_MASK;
         const typeEntries = mapMemory.subarray(
             typeBase + RESOURCE_TYPE_COUNT_SIZE,
-            typeBase +
-                RESOURCE_TYPE_COUNT_SIZE +
-                count * RESOURCE_TYPE_ENTRY_SIZE
+            typeBase + RESOURCE_TYPE_COUNT_SIZE + count * TypeEntry.byteLength
         );
         for (let index = 0; index < count; index++) {
             const typeEntry = readResourceTypeEntry(
                 typeEntries,
-                index * RESOURCE_TYPE_ENTRY_SIZE
+                index * TypeEntry.byteLength
             );
             const referenceListOffset =
                 typeBase + typeEntry.referenceListOffset;
             const referenceListSize =
-                typeEntry.resourceCount * RESOURCE_REFERENCE_ENTRY_SIZE;
+                typeEntry.resourceCount * ReferenceEntry.byteLength;
             const referenceOffset =
                 referenceEntry.address - base - referenceListOffset;
             if (
-                referenceOffset % RESOURCE_REFERENCE_ENTRY_SIZE !== 0 ||
+                referenceOffset % ReferenceEntry.byteLength !== 0 ||
                 referenceOffset < 0 ||
-                referenceOffset + RESOURCE_REFERENCE_ENTRY_SIZE >
-                    referenceListSize
+                referenceOffset + ReferenceEntry.byteLength > referenceListSize
             ) {
                 continue;
             }
@@ -136,30 +131,26 @@ export type ResourceMetadata = {
 };
 
 const RESOURCE_MAP_CHAIN_LIMIT = 1024;
-const RESOURCE_REFERENCE_ENTRY_SIZE = 12;
 const RESOURCE_MAP_HEADER_SIZE = 28;
-const RESOURCE_TYPE_ENTRY_SIZE = 8;
 const RESOURCE_TYPE_COUNT_SIZE = 2;
 const RESOURCE_COUNT_MASK = 0xffff;
 const NO_RESOURCE_NAME = 0xffff;
 
-// Field names from Apple's ResourceMgrPriv.h.
-enum ReferenceEntryFields {
-    rID = 0,
-    rNameOffset = 2,
-}
+// Layouts and field names from Apple's ResourceMgrPriv.h.
+const ReferenceEntry = struct({
+    rID: i16,
+    rNameOffset: u16,
+    rAttrData: u32,
+    rHandle: u32,
+});
+
+const TypeEntry = struct({tType: u32, tCount: u16, tOffset: u16});
 
 enum ResourceMapHeaderFields {
     mNext = 16,
     mRefNum = 20,
     mTypes = 24,
     mNames = 26,
-}
-
-enum TypeEntryFields {
-    tType = 0,
-    tCount = 4,
-    tOffset = 6,
 }
 
 type ResourceMapHeader = {
@@ -200,11 +191,10 @@ function readResourceTypeEntry(
     memory: MacMemoryReader,
     address: number
 ): ResourceTypeEntry {
-    const entry = memory.subarray(address, address + RESOURCE_TYPE_ENTRY_SIZE);
+    const entry = memory.read(address, TypeEntry);
     return {
-        type: fourCCToString(entry.u32(TypeEntryFields.tType)),
-        resourceCount:
-            (entry.u16(TypeEntryFields.tCount) + 1) & RESOURCE_COUNT_MASK,
-        referenceListOffset: entry.u16(TypeEntryFields.tOffset),
+        type: fourCCToString(entry.tType),
+        resourceCount: (entry.tCount + 1) & RESOURCE_COUNT_MASK,
+        referenceListOffset: entry.tOffset,
     };
 }

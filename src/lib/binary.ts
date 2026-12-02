@@ -41,6 +41,9 @@ export class BinaryReader {
     u8(): number {
         return this.#view.getUint8(this.#take(1));
     }
+    i8(): number {
+        return this.#view.getInt8(this.#take(1));
+    }
     i16(): number {
         return this.#view.getInt16(this.#take(2));
     }
@@ -90,6 +93,14 @@ export function struct<
     };
 }
 
+export const u8: BinaryType<number> = {
+    byteLength: 1,
+    read: reader => reader.u8(),
+};
+export const i8: BinaryType<number> = {
+    byteLength: 1,
+    read: reader => reader.i8(),
+};
 export const i16: BinaryType<number> = {
     byteLength: 2,
     read: reader => reader.i16(),
