@@ -1,19 +1,24 @@
+import {BinaryReader, struct, bytes} from "@/lib/binary";
 import {
     decodeMonochromeBitmap,
     type DecodedBitmap,
-} from "@/emulator/common/toolbox/bitmaps";
+} from "@/emulator/common/toolbox/bitmap-decoding";
+import {Point} from "@/emulator/common/toolbox/quickdraw";
 
-/**
- *
- */
 export function decodeCursor({data}: {data: Uint8Array}): DecodedBitmap[] {
-    const width = 16;
-    const height = 16;
-    const rgba = decodeMonochromeBitmap(width, height, data, true);
-    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-    const hotspot = {
-        y: view.getInt16(64),
-        x: view.getInt16(66),
-    };
-    return [{width, height, rgba, hotspot}];
+    const {imageAndMask, hotspot} = new BinaryReader(data).read(Cursor);
+    const rgba = decodeMonochromeBitmap(
+        CURSOR_SIZE,
+        CURSOR_SIZE,
+        imageAndMask,
+        true
+    );
+    return [{width: CURSOR_SIZE, height: CURSOR_SIZE, rgba, hotspot}];
 }
+
+const CURSOR_SIZE = 16;
+const CURSOR_BITMAP_BYTES = (CURSOR_SIZE * CURSOR_SIZE) / 8;
+const Cursor = struct({
+    imageAndMask: bytes(CURSOR_BITMAP_BYTES * 2),
+    hotspot: Point,
+});

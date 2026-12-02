@@ -1,6 +1,6 @@
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {type ReactElement} from "react";
-import {type DecodedBitmap} from "@/emulator/common/toolbox/bitmaps";
+import {type DecodedBitmap} from "@/emulator/common/toolbox/bitmap-decoding";
 
 type ResourcePreviewer =
     | {

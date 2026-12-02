@@ -1,8 +1,17 @@
+import {BinaryReader, struct, u32} from "@/lib/binary";
 import {
-    decodeColorBitmap,
+    BitMap,
+    PixMap,
+    bitmapDataSize,
+    bitmapRowBytes,
+    readColorTable,
+} from "@/emulator/common/toolbox/quickdraw";
+import {
+    decodeIndexedBitmap,
+    decodePixMap,
     type DecodedBitmap,
     decodeMonochromeBitmap,
-} from "@/emulator/common/toolbox/bitmaps";
+} from "@/emulator/common/toolbox/bitmap-decoding";
 
 /**
  * Decode standard (fixed size, system color palette) icon resources, including
@@ -55,7 +64,7 @@ export function decodeStandardIcons(event: {
                               )
                               ?.deref()
                         : undefined;
-                rgba = decodeColorBitmap(
+                rgba = decodeStandardColorIcon(
                     width,
                     height,
                     depth,
@@ -70,16 +79,66 @@ export function decodeStandardIcons(event: {
 }
 
 /**
- * Keep track of masks that we have loaded, so we can apply them when rendering
- * color versions of the icon.
+ * Read the inline headers and sequential data blocks in a compiled cicn.
  */
-const loadedMasks = new Map<string, WeakRef<Uint8Array>>();
+export function decodeCicn({data}: {data: Uint8Array}): DecodedBitmap[] {
+    const reader = new BinaryReader(data);
+    const {iconPMap, iconMask, iconBMap} = reader.read(ColorIconHeader);
+    const mask = reader.bytes(bitmapDataSize(iconMask));
+    reader.bytes(bitmapDataSize(iconBMap));
+    const palette = readColorTable(reader);
+    const pixels = reader.bytes(bitmapDataSize(iconPMap));
+    return [
+        decodePixMap(iconPMap, pixels, palette, {
+            data: mask,
+            rowBytes: bitmapRowBytes(iconMask),
+        }),
+    ];
+}
 
 export function isIconResource(type: string): boolean {
     return (
         STANDARD_ICON_TYPES.includes(type) || OTHER_ICON_TYPES.includes(type)
     );
 }
+
+function decodeStandardColorIcon(
+    width: number,
+    height: number,
+    depth: 4 | 8,
+    data: Uint8Array,
+    maskData?: Uint8Array
+): Uint8ClampedArray {
+    const maskRowBytes = Math.ceil(width / 8);
+    return decodeIndexedBitmap({
+        width,
+        height,
+        depth,
+        rowBytes: Math.ceil((width * depth) / 8),
+        data,
+        palette: depth === 4 ? COLOR_PALETTE_16 : COLOR_PALETTE_256,
+        mask: maskData
+            ? {
+                  data: maskData.subarray(maskRowBytes * height),
+                  rowBytes: maskRowBytes,
+              }
+            : undefined,
+    });
+}
+
+/**
+ * Keep track of masks that we have loaded, so we can apply them when rendering
+ * color versions of the icon.
+ */
+const loadedMasks = new Map<string, WeakRef<Uint8Array>>();
+
+// Apple's Types.r: PixMap, two BitMaps, and an icon-data handle placeholder.
+const ColorIconHeader = struct({
+    iconPMap: PixMap,
+    iconMask: BitMap,
+    iconBMap: BitMap,
+    iconData: u32,
+});
 
 const STANDARD_ICON_DEFS: {
     [type: string]: {
@@ -170,3 +229,26 @@ const MASK_ICON_TYPES = new Set(
 );
 
 const OTHER_ICON_TYPES = ["cicn", "icns"];
+
+const COLOR_PALETTE_16 = [
+    0xffffff, 0xfcf305, 0xff6402, 0xdd0806, 0xf20884, 0x4600a5, 0x0000d4,
+    0x02abea, 0x1fb714, 0x006411, 0x562c05, 0x90713a, 0xc0c0c0, 0x808080,
+    0x404040, 0x000000,
+];
+
+/**
+ * The 256-color table is a 6³ cube (excluding black), then ten intermediate
+ * shades each of R, G, B, and gray, followed by black.
+ */
+const COLOR_PALETTE_256 = Array.from({length: 256}, (_, index) => {
+    if (index < 215) {
+        const red = 255 - Math.floor(index / 36) * 51;
+        const green = 255 - (Math.floor(index / 6) % 6) * 51;
+        const blue = 255 - (index % 6) * 51;
+        return red * 65536 + green * 256 + blue;
+    }
+    if (index === 255) return 0;
+    const shades = [238, 221, 187, 170, 136, 119, 85, 68, 34, 17];
+    const shade = shades[(index - 215) % 10];
+    return shade * [65536, 256, 1, 65793][Math.floor((index - 215) / 10)];
+});

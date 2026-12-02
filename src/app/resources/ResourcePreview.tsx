@@ -6,10 +6,15 @@ import {
 } from "@/emulator/ui/resource-preview";
 import {
     decodeStandardIcons,
+    decodeCicn,
     STANDARD_ICON_TYPES,
 } from "@/emulator/common/toolbox/icons";
 import "@/app/resources/ResourcePreview.css";
 import {decodeCursor} from "@/emulator/common/toolbox/cursors";
+import {
+    decodePatterns,
+    PATTERN_TYPES,
+} from "@/emulator/common/toolbox/patterns";
 
 export function ResourcePreview({event}: {event: ResourceLoadEvent}) {
     const preview = generateResourcePreview(event);
@@ -77,6 +82,14 @@ registerResourcePreviewer("CURS", {
     type: "bitmap",
     generator: decodeCursor,
 });
+
+for (const patternType of PATTERN_TYPES) {
+    registerResourcePreviewer(patternType, {
+        type: "bitmap",
+        generator: decodePatterns,
+    });
+}
+registerResourcePreviewer("cicn", {type: "bitmap", generator: decodeCicn});
 
 function ResourcePreviewError({message}: {message: string}) {
     return (
