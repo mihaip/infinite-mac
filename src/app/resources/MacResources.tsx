@@ -15,7 +15,10 @@ import {
     createResourceEventSearchPredicate,
     formatResourceEventSource,
 } from "@/emulator/ui/resource-events";
-import {hasResourcePreview} from "@/emulator/ui/resource-preview";
+import {
+    hasResourcePreview,
+    type ResourcePreviews,
+} from "@/emulator/ui/resource-preview";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import "@/app/resources/MacResources.css";
 
@@ -96,6 +99,7 @@ function ResourceEventList({
                                 style={{top: item.start}}>
                                 <ResourceEvent
                                     event={resourceEvents[item.index]}
+                                    previews={events.previews}
                                 />
                             </li>
                         ))}
@@ -160,7 +164,13 @@ function ResourceEventsHeader({
     );
 }
 
-function ResourceEvent({event}: {event: ResourceLoadEvent}) {
+function ResourceEvent({
+    event,
+    previews,
+}: {
+    event: ResourceLoadEvent;
+    previews: ResourcePreviews;
+}) {
     return (
         <div className="MacResources-Event">
             <div className="MacResources-EventHeader">
@@ -179,7 +189,7 @@ function ResourceEvent({event}: {event: ResourceLoadEvent}) {
             </div>
             {event.processName && <div>Loaded by {event.processName}</div>}
             {hasResourcePreview(event) ? (
-                <ResourcePreview event={event} />
+                <ResourcePreview event={event} previews={previews} />
             ) : (
                 <pre>{hexSnippet(event.data)}</pre>
             )}

@@ -4,13 +4,22 @@ import {
 } from "@/emulator/common/resource-events";
 import {parseSearchQuery} from "@/lib/search";
 import {isIconResource} from "@/emulator/common/toolbox/icons";
-import {hasResourcePreview} from "@/emulator/ui/resource-preview";
+import {
+    hasResourcePreview,
+    ResourcePreviews,
+} from "@/emulator/ui/resource-preview";
 
-// Session history outlives the drawer. Only a new worker clears the captures.
 export class ResourceEvents {
+    #index = new ResourceIndex();
+    readonly previews = new ResourcePreviews(this.#index);
+
     append(message: ResourceEventsMessage) {
         const events = [...this.#snapshot.events, ...message.events];
         const start = Math.max(0, events.length - RESOURCE_EVENT_LIMIT);
+        for (const event of message.events) this.#index.add(event);
+        for (let index = 0; index < start; index++) {
+            this.#index.remove(events[index]);
+        }
         this.#snapshot = {
             events: start ? events.slice(start) : events,
             discardedCount: this.#snapshot.discardedCount + start,
@@ -23,6 +32,8 @@ export class ResourceEvents {
     }
 
     clear() {
+        this.#index.clear();
+        this.previews.clear();
         this.#snapshot = emptySnapshot();
         this.#notify();
     }
@@ -44,6 +55,56 @@ export class ResourceEvents {
             listener();
         }
     }
+}
+
+export class ResourceIndex {
+    add(event: ResourceLoadEvent) {
+        const key = resourceKey(event, event.type, event.resourceId);
+        if (key !== undefined) {
+            this.#resourcesByKey.set(key, event);
+        }
+    }
+
+    remove(event: ResourceLoadEvent) {
+        const key = resourceKey(event, event.type, event.resourceId);
+        if (key !== undefined && this.#resourcesByKey.get(key) === event) {
+            this.#resourcesByKey.delete(key);
+        }
+    }
+
+    /**
+     * Resolve a reference within the originating resource's source file.
+     */
+    findResource(
+        origin: ResourceLoadEvent,
+        type: string,
+        resourceId: number
+    ): ResourceLoadEvent | undefined {
+        const key = resourceKey(origin, type, resourceId);
+        return key === undefined ? undefined : this.#resourcesByKey.get(key);
+    }
+
+    clear() {
+        this.#resourcesByKey.clear();
+    }
+
+    #resourcesByKey = new Map<string, ResourceLoadEvent>();
+}
+
+function resourceKey(
+    origin: ResourceLoadEvent,
+    type: string,
+    resourceId: number
+): string | undefined {
+    if (origin.isRom) return JSON.stringify(["rom", type, resourceId]);
+    if (!origin.file?.path) return undefined;
+    return JSON.stringify([
+        "file",
+        origin.file.volume?.creationDate,
+        origin.file.path,
+        type,
+        resourceId,
+    ]);
 }
 
 export function createResourceEventSearchPredicate(

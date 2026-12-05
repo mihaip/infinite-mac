@@ -1,15 +1,30 @@
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {type ReactElement} from "react";
 import {type DecodedBitmap} from "@/emulator/common/toolbox/bitmap-decoding";
+import {type ResourceIndex} from "@/emulator/ui/resource-events";
 
 type ResourcePreviewer =
     | {
           type: "bitmap";
-          generator: (event: ResourceLoadEvent) => DecodedBitmap[];
+          generator: ResourcePreviewerGenerator<DecodedBitmap[]>;
       }
-    | {type: "react"; generator: (event: ResourceLoadEvent) => ReactElement};
+    | {
+          type: "react";
+          generator: ResourcePreviewerGenerator<ReactElement>;
+      };
 
-const previewers = new Map<string, ResourcePreviewer>();
+type ResourcePreviewerGenerator<T> = (
+    event: ResourceLoadEvent,
+    context: ResourcePreviewContext
+) => T;
+
+/** Look up related resources in the originating resource's source. */
+type ResourcePreviewContext = {
+    findResource(
+        type: string,
+        resourceId: number
+    ): ResourceLoadEvent | undefined;
+};
 
 export function registerResourcePreviewer(
     type: string,
@@ -22,42 +37,40 @@ export function hasResourcePreview(event: ResourceLoadEvent): boolean {
     return previewers.has(event.type);
 }
 
-export function generateResourcePreview(
-    event: ResourceLoadEvent
-):
-    | {type: "image"; images: readonly ResourcePreviewImage[]}
-    | {type: "react"; element: ReactElement}
-    | {type: "error"; message: string} {
-    const previewer = previewers.get(event.type);
-    if (!previewer) {
-        throw new Error(
-            `Resource type ${event.type} does not have a previewer registered`
-        );
+export class ResourcePreviews {
+    constructor(private resources: ResourceIndex) {}
+
+    generate(event: ResourceLoadEvent): ResourcePreviewResult {
+        const cached = this.#previews.get(event);
+        if (cached) {
+            return cached;
+        }
+        const previewer = previewers.get(event.type);
+        if (!previewer) {
+            throw new Error(
+                `Resource type ${event.type} does not have a previewer registered`
+            );
+        }
+        const context: ResourcePreviewContext = {
+            findResource: (type, resourceId) =>
+                this.resources.findResource(event, type, resourceId),
+        };
+        const preview = generatePreview(event, previewer, context);
+        this.#previews.set(event, preview);
+        return preview;
     }
 
-    try {
-        switch (previewer.type) {
-            case "bitmap":
-                return {
-                    type: "image",
-                    images: generateResourceBitmapPreview(
-                        event,
-                        previewer.generator
-                    ),
-                };
-            case "react":
-                return {
-                    type: "react",
-                    element: previewer.generator(event),
-                };
-        }
-    } catch (err) {
-        return {
-            type: "error",
-            message: String(err),
-        };
+    clear() {
+        this.#previews = new WeakMap();
     }
+
+    #previews = new WeakMap<ResourceLoadEvent, ResourcePreviewResult>();
 }
+
+type ResourcePreviewResult =
+    | {type: "image"; images: readonly ResourcePreviewImage[]}
+    | {type: "react"; element: ReactElement}
+    | {type: "error"; message: string};
 
 export type ResourcePreviewImage = {
     width: number;
@@ -66,20 +79,32 @@ export type ResourcePreviewImage = {
     hotspot?: DecodedBitmap["hotspot"];
 };
 
-function generateResourceBitmapPreview(
-    event: ResourceLoadEvent,
-    generator: (event: ResourceLoadEvent) => DecodedBitmap[]
-): readonly ResourcePreviewImage[] {
-    const cached = bitmapPreviews.get(event);
-    if (cached) {
-        return cached;
-    }
-    const previews = generator(event).map(generateBitmapImage);
-    bitmapPreviews.set(event, previews);
-    return previews;
-}
+const previewers = new Map<string, ResourcePreviewer>();
 
-const bitmapPreviews = new WeakMap<ResourceLoadEvent, ResourcePreviewImage[]>();
+function generatePreview(
+    event: ResourceLoadEvent,
+    previewer: ResourcePreviewer,
+    context: ResourcePreviewContext
+): ResourcePreviewResult {
+    try {
+        switch (previewer.type) {
+            case "bitmap":
+                return {
+                    type: "image",
+                    images: previewer
+                        .generator(event, context)
+                        .map(generateBitmapImage),
+                };
+            case "react":
+                return {
+                    type: "react",
+                    element: previewer.generator(event, context),
+                };
+        }
+    } catch (err) {
+        return {type: "error", message: String(err)};
+    }
+}
 
 function generateBitmapImage({
     width,

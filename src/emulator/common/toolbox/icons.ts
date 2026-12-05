@@ -20,24 +20,12 @@ import {
  * See {@link https://developer.apple.com/library/archive/technotes/tn/tn1019.html}
  * and {@link https://developer.apple.com/library/archive/technotes/qd/qd_18.html}.
  */
-export function decodeStandardIcons(event: {
-    type: string;
-    resourceId: number;
-    data: Uint8Array;
-    file?: {
-        path?: string;
-    };
-}): DecodedBitmap[] {
-    const {type, data} = event;
-    const {width, height, depth, multiple, inlineMask, maskType} =
+export function decodeStandardIcons(
+    {type, data}: {type: string; data: Uint8Array},
+    maskData?: Uint8Array
+): DecodedBitmap[] {
+    const {width, height, depth, multiple, inlineMask} =
         STANDARD_ICON_DEFS[type];
-
-    if (MASK_ICON_TYPES.has(type) && event.file?.path) {
-        loadedMasks.set(
-            `${event.file.path}#${type}:${event.resourceId}`,
-            new WeakRef(data)
-        );
-    }
 
     const bitmapByteCount = (width * height * depth) / 8;
     const iconCount = multiple ? data.byteLength / bitmapByteCount : 1;
@@ -56,14 +44,6 @@ export function decodeStandardIcons(event: {
                 break;
             case 4:
             case 8: {
-                const maskData =
-                    maskType && event.file?.path
-                        ? loadedMasks
-                              .get(
-                                  `${event.file.path}#${maskType}:${event.resourceId}`
-                              )
-                              ?.deref()
-                        : undefined;
                 rgba = decodeStandardColorIcon(
                     width,
                     height,
@@ -76,6 +56,11 @@ export function decodeStandardIcons(event: {
         }
         return {width, height, rgba};
     });
+}
+
+/** The companion resource containing the mask for a standard color icon. */
+export function standardIconMaskType(type: string): string | undefined {
+    return STANDARD_ICON_DEFS[type]?.maskType;
 }
 
 /**
@@ -125,12 +110,6 @@ function decodeStandardColorIcon(
             : undefined,
     });
 }
-
-/**
- * Keep track of masks that we have loaded, so we can apply them when rendering
- * color versions of the icon.
- */
-const loadedMasks = new Map<string, WeakRef<Uint8Array>>();
 
 // Apple's Types.r: PixMap, two BitMaps, and an icon-data handle placeholder.
 const ColorIconHeader = struct({
@@ -221,12 +200,6 @@ const STANDARD_ICON_DEFS: {
 };
 
 export const STANDARD_ICON_TYPES = Object.keys(STANDARD_ICON_DEFS);
-
-const MASK_ICON_TYPES = new Set(
-    Object.values(STANDARD_ICON_DEFS)
-        .map(def => def.maskType)
-        .filter(v => v)
-);
 
 const OTHER_ICON_TYPES = ["cicn", "icns"];
 

@@ -1,12 +1,13 @@
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {
     registerResourcePreviewer,
-    generateResourcePreview,
+    type ResourcePreviews,
     type ResourcePreviewImage,
 } from "@/emulator/ui/resource-preview";
 import {
     decodeStandardIcons,
     decodeCicn,
+    standardIconMaskType,
     STANDARD_ICON_TYPES,
 } from "@/emulator/common/toolbox/icons";
 import "@/app/resources/ResourcePreview.css";
@@ -16,8 +17,14 @@ import {
     PATTERN_TYPES,
 } from "@/emulator/common/toolbox/patterns";
 
-export function ResourcePreview({event}: {event: ResourceLoadEvent}) {
-    const preview = generateResourcePreview(event);
+export function ResourcePreview({
+    event,
+    previews,
+}: {
+    event: ResourceLoadEvent;
+    previews: ResourcePreviews;
+}) {
+    const preview = previews.generate(event);
     switch (preview.type) {
         case "image":
             return (
@@ -74,7 +81,13 @@ const PREVIEW_SCALE = 2;
 STANDARD_ICON_TYPES.map(iconType =>
     registerResourcePreviewer(iconType, {
         type: "bitmap",
-        generator: decodeStandardIcons,
+        generator(event, context) {
+            const maskType = standardIconMaskType(event.type);
+            const mask = maskType
+                ? context.findResource(maskType, event.resourceId)
+                : undefined;
+            return decodeStandardIcons(event, mask?.data);
+        },
     })
 );
 
