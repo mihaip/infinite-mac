@@ -7,7 +7,7 @@ import {isIconResource} from "@/emulator/common/toolbox/icons";
 import {hasResourcePreview} from "@/emulator/ui/resource-preview";
 
 // Session history outlives the drawer. Only a new worker clears the captures.
-export class EmulatorResourceEvents {
+export class ResourceEvents {
     append(message: ResourceEventsMessage) {
         const events = [...this.#snapshot.events, ...message.events];
         const start = Math.max(0, events.length - RESOURCE_EVENT_LIMIT);

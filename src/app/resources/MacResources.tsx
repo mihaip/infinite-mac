@@ -11,7 +11,7 @@ import {
 import {useVirtualizedList} from "@/lib/useVirtualizedList";
 import {useSearchFilter} from "@/lib/search";
 import {
-    type EmulatorResourceEvents,
+    type ResourceEvents,
     createResourceEventSearchPredicate,
     formatResourceEventSource,
 } from "@/emulator/ui/resource-events";
@@ -19,7 +19,7 @@ import {hasResourcePreview} from "@/emulator/ui/resource-preview";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import "@/app/resources/MacResources.css";
 
-export function MacResources({events}: {events: EmulatorResourceEvents}) {
+export function MacResources({events}: {events: ResourceEvents}) {
     const [search, setSearch] = useState("");
     return (
         <Drawer
@@ -27,7 +27,7 @@ export function MacResources({events}: {events: EmulatorResourceEvents}) {
             titleIconUrl={resourcesIcon}
             contents={() => (
                 <DrawerContents>
-                    <ResourceEvents
+                    <ResourceEventList
                         events={events}
                         search={search}
                         onSearchChange={setSearch}
@@ -38,12 +38,12 @@ export function MacResources({events}: {events: EmulatorResourceEvents}) {
     );
 }
 
-function ResourceEvents({
+function ResourceEventList({
     events,
     search,
     onSearchChange,
 }: {
-    events: EmulatorResourceEvents;
+    events: ResourceEvents;
     search: string;
     onSearchChange: (value: string) => void;
 }) {
@@ -112,7 +112,7 @@ function ResourceEventsHeader({
     onSearchChange,
     filteredCount,
 }: {
-    snapshot: ReturnType<EmulatorResourceEvents["getSnapshot"]>;
+    snapshot: ReturnType<ResourceEvents["getSnapshot"]>;
     search: string;
     onSearchChange: (value: string) => void;
     filteredCount: number;
