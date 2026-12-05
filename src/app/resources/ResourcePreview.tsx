@@ -3,6 +3,7 @@ import {
     registerResourcePreviewer,
     type ResourcePreviews,
     type ResourcePreviewImage,
+    type ResourcePreviewResult,
 } from "@/emulator/ui/resource-preview";
 import {
     decodeStandardIcons,
@@ -16,6 +17,7 @@ import {
     decodePatterns,
     PATTERN_TYPES,
 } from "@/emulator/common/toolbox/patterns";
+import {useEffect, useState} from "react";
 
 export function ResourcePreview({
     event,
@@ -24,7 +26,10 @@ export function ResourcePreview({
     event: ResourceLoadEvent;
     previews: ResourcePreviews;
 }) {
-    const preview = previews.generate(event);
+    const preview = useResourcePreview(event, previews);
+    if (!preview) {
+        return <div>Rendering preview…</div>;
+    }
     switch (preview.type) {
         case "image":
             return (
@@ -35,6 +40,29 @@ export function ResourcePreview({
         case "error":
             return <ResourcePreviewError message={preview.message} />;
     }
+}
+
+function useResourcePreview(
+    event: ResourceLoadEvent,
+    previews: ResourcePreviews
+) {
+    const preview = previews.generate(event);
+    const [resolved, setResolved] = useState<{
+        promise: Promise<ResourcePreviewResult>;
+        result: ResourcePreviewResult;
+    }>();
+    useEffect(() => {
+        if (!(preview instanceof Promise)) return;
+        let cancelled = false;
+        void preview.then(result => {
+            if (!cancelled) setResolved({promise: preview, result});
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [preview]);
+    if (!(preview instanceof Promise)) return preview;
+    return resolved?.promise === preview ? resolved.result : undefined;
 }
 
 function ResourcePreviewImages({

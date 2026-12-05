@@ -6,7 +6,9 @@ import {type ResourceIndex} from "@/emulator/ui/resource-events";
 type ResourcePreviewer =
     | {
           type: "bitmap";
-          generator: ResourcePreviewerGenerator<DecodedBitmap[]>;
+          generator: ResourcePreviewerGenerator<
+              DecodedBitmap[] | Promise<DecodedBitmap[]>
+          >;
       }
     | {
           type: "react";
@@ -40,7 +42,7 @@ export function hasResourcePreview(event: ResourceLoadEvent): boolean {
 export class ResourcePreviews {
     constructor(private resources: ResourceIndex) {}
 
-    generate(event: ResourceLoadEvent): ResourcePreviewResult {
+    generate(event: ResourceLoadEvent): ResourcePreviewOutput {
         const cached = this.#previews.get(event);
         if (cached) {
             return cached;
@@ -56,7 +58,12 @@ export class ResourcePreviews {
                 this.resources.findResource(event, type, resourceId),
         };
         const preview = generatePreview(event, previewer, context);
-        this.#previews.set(event, preview);
+        // Pending work must not repopulate a new cache after clear().
+        const cache = this.#previews;
+        cache.set(event, preview);
+        if (preview instanceof Promise) {
+            void preview.then(result => cache.set(event, result));
+        }
         return preview;
     }
 
@@ -64,10 +71,14 @@ export class ResourcePreviews {
         this.#previews = new WeakMap();
     }
 
-    #previews = new WeakMap<ResourceLoadEvent, ResourcePreviewResult>();
+    #previews = new WeakMap<ResourceLoadEvent, ResourcePreviewOutput>();
 }
 
-type ResourcePreviewResult =
+type ResourcePreviewOutput =
+    | ResourcePreviewResult
+    | Promise<ResourcePreviewResult>;
+
+export type ResourcePreviewResult =
     | {type: "image"; images: readonly ResourcePreviewImage[]}
     | {type: "react"; element: ReactElement}
     | {type: "error"; message: string};
@@ -85,16 +96,15 @@ function generatePreview(
     event: ResourceLoadEvent,
     previewer: ResourcePreviewer,
     context: ResourcePreviewContext
-): ResourcePreviewResult {
+): ResourcePreviewOutput {
     try {
         switch (previewer.type) {
-            case "bitmap":
-                return {
-                    type: "image",
-                    images: previewer
-                        .generator(event, context)
-                        .map(generateBitmapImage),
-                };
+            case "bitmap": {
+                const bitmaps = previewer.generator(event, context);
+                return bitmaps instanceof Promise
+                    ? bitmaps.then(generateBitmapPreview).catch(previewError)
+                    : generateBitmapPreview(bitmaps);
+            }
             case "react":
                 return {
                     type: "react",
@@ -102,8 +112,18 @@ function generatePreview(
                 };
         }
     } catch (err) {
-        return {type: "error", message: String(err)};
+        return previewError(err);
     }
+}
+
+function generateBitmapPreview(
+    bitmaps: DecodedBitmap[]
+): ResourcePreviewResult {
+    return {type: "image", images: bitmaps.map(generateBitmapImage)};
+}
+
+function previewError(error: unknown): ResourcePreviewResult {
+    return {type: "error", message: String(error)};
 }
 
 function generateBitmapImage({
