@@ -6,7 +6,10 @@ import {
     MacMemoryReader,
     type MacMemoryRegion,
 } from "@/emulator/common/toolbox/memory";
-import {readResourceMetadata} from "@/emulator/common/toolbox/resources";
+import {
+    readResourceMetadata,
+    type ResourceMetadata,
+} from "@/emulator/common/toolbox/resources";
 import {readCurrentProcessName} from "@/emulator/common/toolbox/processes";
 import {OpenFileInfoCache} from "@/emulator/common/toolbox/files";
 import {FilePathResolver} from "@/emulator/worker/file-paths";
@@ -89,7 +92,8 @@ export class EmulatorWorkerResourceEvents {
      */
     #recentLoadKeys = new Set<string>();
     /**
-     * More precise already-loaded map that takes into account resource ID/type.
+     * More precise already-loaded map that takes into account files and
+     * resource ID/type.
      */
     #reportedResources = new Set<string>();
     #fileInfoCache = new OpenFileInfoCache();
@@ -121,19 +125,14 @@ export class EmulatorWorkerResourceEvents {
         if (!metadata) {
             throw new Error("Resource type is unavailable");
         }
-        const {
-            mapHandle,
-            fileRefNum,
-            id: resourceId,
-            ...eventMetadata
-        } = metadata;
-        // Handles and reference entries can move without changing the resource.
-        const resourceKey = `${mapHandle}:${metadata.type}:${metadata.id}`;
+        const block = memory.handle(handle)!;
+        const file = block.isRom
+            ? undefined
+            : this.#readResourceFile(memory, metadata.fileRefNum);
+        const resourceKey = reportedResourceKey(metadata, file, block.isRom);
         if (this.#reportedResources.has(resourceKey)) {
             return;
         }
-
-        const block = memory.handle(handle)!;
         if (block.size > RESOURCE_PAYLOAD_BYTE_LIMIT) {
             this.#oversizedCount++;
             return;
@@ -141,29 +140,14 @@ export class EmulatorWorkerResourceEvents {
         const event: ResourceLoadEvent = {
             id: this.#idCounter++,
             timestamp: Date.now(),
-            resourceId,
-            ...eventMetadata,
-            // Each event owns its file info; path/name enrichment must not mutate
-            // the cached metadata or any earlier event.
-            file: {
-                ...(this.#fileInfoCache.read(
-                    memory,
-                    fileRefNum,
-                    this.disks?.revision ?? 0
-                ) ?? {refNum: fileRefNum}),
-            },
+            resourceId: metadata.id,
+            type: metadata.type,
+            name: metadata.name,
+            file,
             processName: readCurrentProcessName(memory),
             isRom: block.isRom,
             data: memory.bytes(block.address, block.size).slice(),
         };
-        const file = event.file;
-        if (this.#paths && !event.isRom && file) {
-            const path = this.#paths.resolve(file);
-            if (path) {
-                file.path = path;
-                file.name ??= path.slice(path.lastIndexOf(":") + 1);
-            }
-        }
 
         this.#pending.push(event);
         this.#pendingBytes += event.data.byteLength;
@@ -181,6 +165,26 @@ export class EmulatorWorkerResourceEvents {
             );
         }
     }
+
+    #readResourceFile(memory: MacMemoryReader, fileRefNum: number) {
+        // Each event owns its file info; path/name enrichment must not mutate
+        // the cached metadata or any earlier event.
+        const file: ResourceLoadEvent["file"] = {
+            ...(this.#fileInfoCache.read(
+                memory,
+                fileRefNum,
+                this.disks?.revision ?? 0
+            ) ?? {refNum: fileRefNum}),
+        };
+        if (this.#paths) {
+            const path = this.#paths.resolve(file);
+            if (path) {
+                file.path = path;
+                file.name ??= path.slice(path.lastIndexOf(":") + 1);
+            }
+        }
+        return file;
+    }
 }
 
 const RESOURCE_PAYLOAD_BYTE_LIMIT = 64 * 1024 * 1024;
@@ -188,3 +192,19 @@ const REPORTED_RESOURCE_LIMIT = 32_768;
 const RESOURCE_BATCH_EVENT_LIMIT = 64;
 const RESOURCE_BATCH_BYTE_LIMIT = 4 * 1024 * 1024;
 const RESOURCE_FLUSH_INTERVAL_MS = 500;
+
+function reportedResourceKey(
+    metadata: ResourceMetadata,
+    file: ResourceLoadEvent["file"],
+    isRom: boolean
+): string {
+    const {type, id, mapHandle} = metadata;
+    if (isRom) {
+        return `rom:${type}:${id}`;
+    }
+    if (file?.path) {
+        // Volume creation dates distinguish same-name disks with identical paths.
+        return `file:${file.volume?.creationDate}:${file.path}:${type}:${id}`;
+    }
+    return `map:${mapHandle}:${type}:$id}`;
+}
