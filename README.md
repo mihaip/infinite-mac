@@ -105,7 +105,8 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
             - `emscripten/`: generated WASM emulator binaries of emulator cores.
         - `common/`: shared types/utilities used by both UI and worker sides.
             - `toolbox/`: low-level utilities for interacting with the guest Classic Mac OS Toolbox data structures and memory model
-    - `stuffit/`: utilities for decoding StuffIt archives, see `src/stuffit/README` for details.
+    - `stuffit/`: utilities for decoding StuffIt archives, see [its README](src/stuffit/README.md) for details.
+    - `pict/`: standalone PICT image decoding to RGBA pixels, used by resource previews; see [its README](src/pict/README.md) for API and build details.
     - `Data/`: support data files, including ROMs and disk manifests (generated via `import-disks`)
     - `Images/` and `Fonts/`: bundled assets and manifests (ROMs, disk manifests, UI art, fonts).
     - `monkey/`: Infinite Monkey LLM-based computer use demonstration
@@ -227,6 +228,17 @@ cargo build -r -p snow_frontend_im --target wasm32-unknown-emscripten
 ```
 
 Once it has built, use `npm run import-emulator snow` from the host to update the files in `src/emulator`.
+
+### Building the decoders
+
+The StuffIt and PICT decoders use Rust crates with `wasm-bindgen` bindings. Their generated JavaScript, TypeScript, and WebAssembly files are committed in `src/stuffit/generated/` and `src/pict/generated/`, so normal web builds do not require Rust or Docker.
+
+To rebuild either decoder, use the same `macemu_emsdk` Docker image described [above](#building-the-emulators):
+
+```sh
+scripts/build-stuffit-decoder.sh
+scripts/build-pict-decoder.sh
+```
 
 ### Internal test pages
 

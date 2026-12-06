@@ -27,6 +27,7 @@ export default defineConfig(() => {
             ignorePatterns: [
                 "src/emulator/worker/emscripten/*.js",
                 "src/stuffit/generated/**",
+                "src/pict/generated/**",
             ],
             rules: {
                 "no-case-declarations": "error",
@@ -176,6 +177,7 @@ export default defineConfig(() => {
             ignorePatterns: [
                 "src/emulator/worker/emscripten/*.js",
                 "src/stuffit/generated/**",
+                "src/pict/generated/**",
                 "src/Data/*.json",
             ],
         },

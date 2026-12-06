@@ -18,6 +18,7 @@ import {
     PATTERN_TYPES,
 } from "@/emulator/common/toolbox/patterns";
 import {useEffect, useState} from "react";
+import {decodePict} from "@/pict/pict";
 
 export function ResourcePreview({
     event,
@@ -151,6 +152,16 @@ for (const patternType of PATTERN_TYPES) {
     });
 }
 registerResourcePreviewer("cicn", {type: "bitmap", generator: decodeCicn});
+
+registerResourcePreviewer("PICT", {
+    type: "bitmap",
+    generator({data}) {
+        const bitmap = decodePict(data);
+        return bitmap instanceof Promise
+            ? bitmap.then(image => [image])
+            : [bitmap];
+    },
+});
 
 function ResourcePreviewError({message}: {message: string}) {
     return (

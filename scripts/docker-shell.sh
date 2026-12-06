@@ -20,6 +20,7 @@ VOLUME_MOUNTS=(
     -v "$PROJECT_ROOT/snow":/snow
     -v "$PROJECT_ROOT/scripts":/scripts
     -v "$PROJECT_ROOT/src/stuffit":/stuffit
+    -v "$PROJECT_ROOT/src/pict":/pict
 )
 
 if [ $# -eq 0 ]; then

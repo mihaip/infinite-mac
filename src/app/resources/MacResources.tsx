@@ -4,6 +4,7 @@ import {ResourcePreview} from "@/app/resources/ResourcePreview";
 import resourcesIcon from "@/Images/Resources.png";
 import {
     useCallback,
+    useEffect,
     useLayoutEffect,
     useState,
     useSyncExternalStore,
@@ -21,6 +22,7 @@ import {
 } from "@/emulator/ui/resource-preview";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import "@/app/resources/MacResources.css";
+import {initializePict} from "@/pict/pict";
 
 export function MacResources({events}: {events: ResourceEvents}) {
     const [search, setSearch] = useState("");
@@ -50,6 +52,11 @@ function ResourceEventList({
     search: string;
     onSearchChange: (value: string) => void;
 }) {
+    useEffect(() => {
+        void initializePict().catch(error => {
+            console.warn("Could not initialize PICT decoder", error);
+        });
+    }, []);
     const snapshot = useSyncExternalStore(events.subscribe, events.getSnapshot);
     const resourceEvents = useSearchFilter(
         snapshot.events,

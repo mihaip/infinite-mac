@@ -44,6 +44,7 @@ public/Covers
 src/Data/Library-index.json
 src/Data/Library-details.json
 /src/stuffit/wasm/target
+/src/pict/wasm/target
 
 # Cloudflare Worker wrangler CLI state
 .wrangler
