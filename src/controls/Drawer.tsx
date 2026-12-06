@@ -89,19 +89,20 @@ export function Drawer({
     );
 }
 
+/**
+ * Size the panel along its opening axis with `--drawer-contents-size`.
+ */
 export function DrawerContents({
     children,
-    tall,
-}: PropsWithChildren<{tall?: boolean}>) {
+    className,
+}: PropsWithChildren<{className?: string}>) {
     const appearance = useAppearance();
     return (
         <div
             className={classNames(
                 "Drawer-Contents",
                 `Drawer-Contents-${appearance}`,
-                {
-                    "Drawer-Contents-Tall": tall,
-                }
+                className
             )}>
             {children}
         </div>
@@ -114,14 +115,16 @@ export function DrawerHeader({children}: PropsWithChildren) {
 
 export function DrawerList({
     children,
-    tall,
-}: PropsWithChildren<{tall?: boolean}>) {
+    className,
+}: PropsWithChildren<{className?: string}>) {
     const appearance = useAppearance();
     return (
         <div
-            className={classNames("Drawer-List", `Drawer-List-${appearance}`, {
-                "Drawer-List-Tall": tall,
-            })}>
+            className={classNames(
+                "Drawer-List",
+                `Drawer-List-${appearance}`,
+                className
+            )}>
             {children}
         </div>
     );

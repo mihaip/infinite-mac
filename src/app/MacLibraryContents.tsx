@@ -44,7 +44,7 @@ export default function MacLibraryContents({
     onRun: OnRunFn;
 }) {
     return (
-        <DrawerContents tall>
+        <DrawerContents className="Mac-Library-Contents">
             {detailsItem ? (
                 <MacLibraryItemDetails
                     item={detailsItem}
@@ -92,7 +92,7 @@ function MacLibraryBrowser({
                 search={search}
                 setSearch={setSearch}
             />
-            <DrawerList tall>
+            <DrawerList className="Mac-Library-List">
                 {games.length > 0 && (
                     <MacLibraryTable
                         title="Game"

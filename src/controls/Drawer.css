@@ -129,15 +129,11 @@
     border: solid 1px black;
     border-bottom-width: 0;
     border-radius: 4px 4px 0 0;
-    height: 50vh;
+    height: var(--drawer-contents-size, 50vh);
     width: 80vw;
     pointer-events: auto;
     display: flex;
     flex-direction: column;
-}
-
-.Drawer-Contents.Drawer-Contents-Tall {
-    height: 70vh;
 }
 
 .Drawer-Contents-Platinum {
@@ -173,13 +169,10 @@
 }
 
 .Drawer-List {
+    flex: 1;
+    min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
-}
-
-.Drawer-List.Drawer-List-Platinum.Drawer-List-Tall {
-    min-height: 100%;
-    background: #e7e7e7;
 }
 
 .Drawer-List-Category {
@@ -286,10 +279,6 @@
 
 .Drawer-List-BeOS {
     background: #fff;
-}
-
-.Drawer-List-BeOS.Drawer-List-Tall {
-    min-height: 100%;
 }
 
 .Drawer-BeOS .Drawer-List-Category h3 {
@@ -406,6 +395,6 @@
 
 .Drawers-Container-Right .Drawer-Contents {
     box-sizing: border-box;
-    width: min(900px, calc(100vw - 38px));
+    width: min(var(--drawer-contents-size, 900px), calc(100vw - 38px));
     height: 100dvh;
 }

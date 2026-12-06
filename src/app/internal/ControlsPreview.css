@@ -90,6 +90,7 @@
 
 /* Contain each live drawer in its own sample instead of fixing it to the viewport. */
 .ControlsPreview-Drawer {
+    --drawer-contents-size: 220px;
     margin-top: 24px;
 }
 
@@ -111,8 +112,12 @@
 
 .ControlsPreview-Drawer .Drawer-Contents {
     box-sizing: border-box;
+}
+
+.ControlsPreview-Drawer
+    .Drawers-Container:not(.Drawers-Container-Right)
+    .Drawer-Contents {
     width: 100%;
-    height: 220px;
 }
 
 .ControlsPreview-Drawer
@@ -123,13 +128,14 @@
 }
 
 .ControlsPreview-Drawer .Drawers-Container-Right {
+    --drawer-contents-size: min(320px, 60vw);
     position: relative;
     min-height: 220px;
     z-index: auto;
 }
 
 .ControlsPreview-Drawer .Drawers-Container-Right .Drawer-Contents {
-    width: min(320px, 60vw);
+    height: 220px;
 }
 
 .ControlsPreview-Drawer .Drawer-Header .Input {

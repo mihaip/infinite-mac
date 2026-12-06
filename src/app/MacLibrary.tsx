@@ -16,6 +16,7 @@ import {proxyUrl} from "@/defs/library-urls";
 import {isDiskImageFile, type EmulatorCDROM} from "@/emulator/common/common";
 import {getCDROMInfo} from "@/defs/cdroms";
 import {runDefNeedsTheOutsideWorldDisk, type RunDef} from "@/defs/run-def";
+import "@/app/MacLibrary.css";
 
 export function MacLibrary({
     runDef,
@@ -180,7 +181,7 @@ export function preloadMacLibraryContents() {
 
 function MacLibraryContentsFallback() {
     return (
-        <DrawerContents tall>
+        <DrawerContents className="Mac-Library-Contents">
             <MacLibraryHeader />
             <DrawerLoading />
         </DrawerContents>
