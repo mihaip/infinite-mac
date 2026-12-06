@@ -159,7 +159,7 @@
     background: #aaa;
 }
 
-.Drawer-Header {
+.Drawer-Header.Placard {
     padding: 8px;
     display: flex;
     gap: 8px;
@@ -168,55 +168,8 @@
     justify-content: space-between;
     box-sizing: border-box;
     font-size: 13px;
-}
-
-.Drawer-Classic .Drawer-Header {
-    border-bottom: solid 1px #9e9e9e;
-}
-
-.Drawer-Platinum .Drawer-Header {
-    background: #e7e7e7;
-    border-bottom: solid 1px #000;
-    position: relative;
-}
-
-.Drawer-Platinum .Drawer-Header:before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: 0;
-    border: solid 1px;
-    border-top-color: #fff;
-    border-left-color: #fff;
-    border-right-color: #c0c0c0;
-    border-bottom-color: #c0c0c0;
-    pointer-events: none;
-}
-
-.Drawer-Aqua .Drawer-Header {
-    background: url("@/Images/AquaPinstripesHeader.png");
-    image-rendering: pixelated;
-    border-bottom: solid 1px #a3a3a3;
-}
-
-.Drawer-NeXT .Drawer-Header {
-    background: #aaa;
-    border-top: solid 1px #000;
-    border-bottom: solid 1px #555;
-    position: relative;
-}
-
-.Drawer-NeXT .Drawer-Header:after {
-    content: "";
-    display: block;
-    width: 100%;
-    height: 1px;
-    background: #fff;
-    position: absolute;
-    bottom: -2px;
-    left: 0;
+    /* The drawer frame supplies the outer top and side borders. */
+    border-width: 0 0 1px;
 }
 
 .Drawer-List {
@@ -329,12 +282,6 @@
     border-radius: 0;
     background: #d8d8d8;
     image-rendering: pixelated;
-}
-
-.Drawer-BeOS .Drawer-Header {
-    background: #d8d8d8;
-    border-bottom: 1px solid #818181;
-    box-shadow: 0 1px #fff;
 }
 
 .Drawer-List-BeOS {

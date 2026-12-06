@@ -8,6 +8,7 @@ import {
 } from "react";
 import {appearanceSystemFont, useAppearance} from "@/controls/Appearance";
 import classNames from "classnames";
+import {Placard} from "@/controls/Placard";
 import "@/controls/Drawer.css";
 
 const DrawerContainerContext = createContext({
@@ -108,7 +109,7 @@ export function DrawerContents({
 }
 
 export function DrawerHeader({children}: PropsWithChildren) {
-    return <div className="Drawer-Header">{children}</div>;
+    return <Placard className="Drawer-Header">{children}</Placard>;
 }
 
 export function DrawerList({

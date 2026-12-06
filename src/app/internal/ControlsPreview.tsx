@@ -20,6 +20,7 @@ import {
 } from "@/controls/Drawer";
 import {Group} from "@/controls/Group";
 import {Input} from "@/controls/Input";
+import {Placard} from "@/controls/Placard";
 import {Select} from "@/controls/Select";
 import {TextArea} from "@/controls/TextArea";
 import {ScreenFrame, type ScreenFrameProps} from "@/controls/ScreenFrame";
@@ -129,6 +130,9 @@ function AppearancePreview({
                 </Group>
                 <Group label="List headers (bevel buttons)">
                     <ListPreview appearance={appearance} />
+                </Group>
+                <Group label="Placards">
+                    <Placard>12 items · 682 MB available</Placard>
                 </Group>
                 <Group label="Checkboxes">
                     <div className="ControlsPreview-Row">

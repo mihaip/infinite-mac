@@ -1,0 +1,33 @@
+.Placard {
+    box-sizing: border-box;
+    padding: 4px 8px;
+    color: #000;
+    background: #fff;
+    border: 1px solid #000;
+}
+
+.Placard-Platinum {
+    background: #e7e7e7;
+    box-shadow:
+        inset 1px 1px #fff,
+        inset -1px -1px #c0c0c0;
+}
+
+.Placard-Aqua {
+    background: url("@/Images/AquaPinstripesHeader.png");
+    border-color: #a3a3a3;
+    image-rendering: pixelated;
+}
+
+.Placard-NeXT {
+    background: #aaa;
+    border-color: #fff #555 #555 #fff;
+}
+
+.Placard-BeOS {
+    background: #d8d8d8;
+    border-color: #818181;
+    box-shadow:
+        inset 1px 1px #fff,
+        inset -1px -1px #ababab;
+}
