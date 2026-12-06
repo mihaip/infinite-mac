@@ -75,36 +75,56 @@ function ResourcePreviewImages({
     return (
         <div className="ResourcePreviewImages">
             {images.map((image, index) => (
-                <div className="ResourcePreviewImages-Frame" key={index}>
-                    <div className="ResourcePreviewImages-Bitmap">
-                        <img
-                            src={image.src}
-                            width={image.width * PREVIEW_SCALE}
-                            height={image.height * PREVIEW_SCALE}
-                            alt={`${event.type} ${event.resourceId}${
-                                images.length > 1 ? `, image ${index + 1}` : ""
-                            }`}
-                        />
-                        {image.hotspot && (
-                            <span
-                                className="ResourcePreviewImages-Hotspot"
-                                style={{
-                                    left:
-                                        (image.hotspot.x + 0.5) * PREVIEW_SCALE,
-                                    top:
-                                        (image.hotspot.y + 0.5) * PREVIEW_SCALE,
-                                }}>
-                                ×
-                            </span>
-                        )}
-                    </div>
-                </div>
+                <ResourcePreviewBitmap
+                    key={index}
+                    image={image}
+                    alt={`${event.type} ${event.resourceId}${
+                        images.length > 1 ? `, image ${index + 1}` : ""
+                    }`}
+                />
             ))}
         </div>
     );
 }
 
+function ResourcePreviewBitmap({
+    image,
+    alt,
+}: {
+    image: ResourcePreviewImage;
+    alt: string;
+}) {
+    const scale =
+        image.width <= MAX_SCALED_BITMAP_SIZE &&
+        image.height <= MAX_SCALED_BITMAP_SIZE
+            ? PREVIEW_SCALE
+            : 1;
+    return (
+        <div className="ResourcePreviewBitmap">
+            <div className="ResourcePreviewBitmap-Image">
+                <img
+                    src={image.src}
+                    width={image.width * scale}
+                    height={image.height * scale}
+                    alt={alt}
+                />
+                {image.hotspot && (
+                    <span
+                        className="ResourcePreviewBitmap-Hotspot"
+                        style={{
+                            left: (image.hotspot.x + 0.5) * scale,
+                            top: (image.hotspot.y + 0.5) * scale,
+                        }}>
+                        ×
+                    </span>
+                )}
+            </div>
+        </div>
+    );
+}
+
 const PREVIEW_SCALE = 2;
+const MAX_SCALED_BITMAP_SIZE = 32;
 
 STANDARD_ICON_TYPES.map(iconType =>
     registerResourcePreviewer(iconType, {

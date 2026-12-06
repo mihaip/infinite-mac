@@ -6,23 +6,23 @@
     margin-top: 8px;
 }
 
-.ResourcePreviewImages-Frame {
+.ResourcePreviewBitmap {
     padding: 4px;
     border: 1px solid #bbb;
     background: repeating-conic-gradient(#e8e8e8 0% 25%, #fff 0% 50%) 0 / 8px
         8px;
 }
 
-.ResourcePreviewImages-Bitmap {
+.ResourcePreviewBitmap-Image {
     position: relative;
 }
 
-.ResourcePreviewImages img {
+.ResourcePreviewBitmap img {
     display: block;
     image-rendering: pixelated;
 }
 
-.ResourcePreviewImages-Hotspot {
+.ResourcePreviewBitmap-Hotspot {
     position: absolute;
     color: #e00;
     font:
