@@ -40,6 +40,7 @@ export function resourceEventRows(
 function groupKey(event: ResourceLoadEvent): string {
     return JSON.stringify([
         event.processName,
+        event.isStartup,
         event.isRom
             ? "rom"
             : [

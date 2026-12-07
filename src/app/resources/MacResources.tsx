@@ -168,7 +168,7 @@ function ResourceEventsHeader({
                 aria-label="Filter resources"
                 placeholder="Filter resources…"
                 title={
-                    'Combine words, "quoted phrases", type:ICON, id:128, name:"About", file:Finder, app:TeachText, has:preview, and is:icon.'
+                    'Combine words, "quoted phrases", type:ICON, id:128, name:"About", file:Finder, app:TeachText, has:preview, is:icon, and is:startup.'
                 }
                 spellCheck={false}
                 value={search}
@@ -234,6 +234,9 @@ function ResourceEventGroup({
     count: number;
 }) {
     const source = formatResourceEventSource(event);
+    const program =
+        event.processName ??
+        (event.isStartup ? "System startup" : "Unknown program");
     const name = event.isRom
         ? "ROM"
         : (event.file?.name ??
@@ -250,10 +253,8 @@ function ResourceEventGroup({
                 )}
             </div>
             <div className="ResourceEventGroup-Summary">
-                <strong
-                    className="ResourceEventGroup-Program"
-                    title={event.processName}>
-                    {event.processName ?? "Unknown program"}
+                <strong className="ResourceEventGroup-Program" title={program}>
+                    {program}
                 </strong>
                 <div className="ResourceEventGroup-Count">
                     {count.toLocaleString()}{" "}

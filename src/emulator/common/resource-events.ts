@@ -7,6 +7,8 @@ export type ResourceLoadEvent = {
     resourceId: number;
     /** Application executing at capture time; not necessarily the foreground app. */
     processName?: string;
+    /** Captured before the first named application was observed. */
+    isStartup?: boolean;
     isRom?: boolean;
     name?: string;
     file?: OpenFileInfo & {path?: string};

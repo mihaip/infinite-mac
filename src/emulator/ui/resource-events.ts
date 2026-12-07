@@ -157,7 +157,10 @@ export function createResourceEventSearchPredicate(
                         term.value === "preview" && hasResourcePreview(event)
                     );
                 case "is":
-                    return term.value === "icon" && isIconResource(event.type);
+                    return (
+                        (term.value === "icon" && isIconResource(event.type)) ||
+                        (term.value === "startup" && event.isStartup === true)
+                    );
                 default:
                     return false;
             }

@@ -98,6 +98,7 @@ export class EmulatorWorkerResourceEvents {
     #reportedResources = new Set<string>();
     #fileInfoCache = new OpenFileInfoCache();
     #paths: FilePathResolver | undefined;
+    #hasSeenApplication = false;
 
     #resourceLoadedImpl(
         regions: readonly MacMemoryRegion[],
@@ -137,6 +138,8 @@ export class EmulatorWorkerResourceEvents {
             this.#oversizedCount++;
             return;
         }
+        const processName = readCurrentProcessName(memory);
+        this.#hasSeenApplication ||= processName !== undefined;
         const event: ResourceLoadEvent = {
             id: this.#idCounter++,
             timestamp: Date.now(),
@@ -144,7 +147,8 @@ export class EmulatorWorkerResourceEvents {
             type: metadata.type,
             name: metadata.name,
             file,
-            processName: readCurrentProcessName(memory),
+            processName,
+            isStartup: !this.#hasSeenApplication,
             isRom: block.isRom,
             data: memory.bytes(block.address, block.size).slice(),
         };
