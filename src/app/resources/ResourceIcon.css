@@ -1,0 +1,9 @@
+.ResourceIcon {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    background-image: url("@/Images/ResEdit/Types.png");
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+}

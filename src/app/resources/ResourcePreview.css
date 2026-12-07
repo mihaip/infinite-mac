@@ -15,10 +15,6 @@
     justify-content: center;
 }
 
-.ResourceThumbnail-Fallback {
-    image-rendering: pixelated;
-}
-
 .ResourcePreviewBitmap {
     display: flex;
     align-items: center;

@@ -20,7 +20,7 @@ import {
 } from "@/emulator/common/toolbox/patterns";
 import {useEffect, useState} from "react";
 import {decodePict} from "@/pict/pict";
-import unknownResourceIcon from "@/Images/ResEdit/Unknown.png";
+import {ResourceIcon} from "@/app/resources/ResourceIcon";
 
 export function ResourcePreview({
     event,
@@ -57,7 +57,7 @@ export function ResourceThumbnail({
             {hasResourcePreview(event) ? (
                 <ResourceThumbnailContents event={event} previews={previews} />
             ) : (
-                <ResourceThumbnailFallback message="No preview available" />
+                <ResourceIcon type={event.type} title="No preview available" />
             )}
         </div>
     );
@@ -82,27 +82,15 @@ function ResourceThumbnailContents({
         );
     }
     return (
-        <ResourceThumbnailFallback
-            message={
+        <ResourceIcon
+            type={event.type}
+            title={
                 !preview
                     ? "Rendering preview…"
                     : preview.type === "error"
                       ? preview.message
                       : "No bitmap preview available"
             }
-        />
-    );
-}
-
-function ResourceThumbnailFallback({message}: {message: string}) {
-    return (
-        <img
-            className="ResourceThumbnail-Fallback"
-            src={unknownResourceIcon}
-            width={THUMBNAIL_SIZE}
-            height={THUMBNAIL_SIZE}
-            alt={message}
-            title={message}
         />
     );
 }
