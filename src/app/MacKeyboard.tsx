@@ -1,12 +1,4 @@
-import React, {
-    createContext,
-    useContext,
-    useState,
-    useCallback,
-    useRef,
-    useMemo,
-    useEffect,
-} from "react";
+import React, {useState, useCallback, useRef, useEffect} from "react";
 import {createPortal} from "react-dom";
 import "@/app/MacKeyboard.css";
 import classNames from "classnames";
@@ -16,47 +8,14 @@ import {
 } from "@/emulator/common/emulators";
 import AppleLogoGrey from "@/Images/AppleLogoGrey.svg?react";
 import * as varz from "@/lib/varz";
-
-type MacKeyboardContextType = {
-    isKeyboardVisible: boolean;
-    setIsKeyboardVisible: (visible: boolean) => void;
-};
-
-const MacKeyboardContext = createContext<MacKeyboardContextType | null>(null);
-
-export function MacKeyboardProvider({children}: {children: React.ReactNode}) {
-    const [isVisible, setIsVisible] = useState(false);
-
-    const value = useMemo(
-        () => ({
-            isKeyboardVisible: isVisible,
-            setIsKeyboardVisible: setIsVisible,
-        }),
-        [isVisible, setIsVisible]
-    );
-
-    return (
-        <MacKeyboardContext.Provider value={value}>
-            {children}
-        </MacKeyboardContext.Provider>
-    );
-}
-
-export function useMacKeyboard(): MacKeyboardContextType {
-    const context = useContext(MacKeyboardContext);
-    if (!context) {
-        throw new Error(
-            "useMacKeyboard must be used within MacKeyboardProvider"
-        );
-    }
-    return context;
-}
+import {useScreenFrameLayoutInset} from "@/controls/ScreenFrameLayout";
 
 export type MacKeyboardProps = {
     bezelStyle: "Beige" | "Platinum" | "Pinstripes" | "NeXT";
     emulatorType: EmulatorType;
     onKeyDown: (code: string) => void;
     onKeyUp: (code: string) => void;
+    onClose: () => void;
     fullSize?: boolean;
 };
 
@@ -350,8 +309,10 @@ export function MacKeyboard({
     emulatorType,
     onKeyDown,
     onKeyUp,
+    onClose,
     fullSize = false,
 }: MacKeyboardProps) {
+    const insetRef = useScreenFrameLayoutInset("bottom");
     useEffect(() => {
         varz.increment(`keyboard_shown:${fullSize ? "full" : "mobile"}`);
     }, [fullSize]);
@@ -361,7 +322,6 @@ export function MacKeyboard({
     );
     const [showNumbers, setShowNumbers] = useState(false);
     const activePointersRef = useRef(new Map<number, string>()); // Map from pointer ID to pressed key code
-    const {setIsKeyboardVisible} = useMacKeyboard();
 
     useEffect(() => {
         const activePointers = activePointersRef.current;
@@ -459,7 +419,7 @@ export function MacKeyboard({
         if (action === "toggle_numbers") {
             handler = () => setShowNumbers(prev => !prev);
         } else if (action === "hide_keyboard") {
-            handler = setIsKeyboardVisible.bind(null, false);
+            handler = onClose;
         } else if (isModifierKey(code)) {
             handler = handleModifierToggle.bind(null, code);
         } else {
@@ -513,7 +473,7 @@ export function MacKeyboard({
     }
 
     const keyboardElement = (
-        <div className={keyboardClassName}>
+        <div className={keyboardClassName} ref={insetRef}>
             {keyRows.map((row, rowIndex) => {
                 return (
                     <div className="MacKeyboard-Row" key={rowIndex}>

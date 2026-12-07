@@ -8,10 +8,8 @@ import {startViewTransition} from "@/lib/view-transitions";
 import {type MacLoaderProps} from "@/app/MacLoader";
 import {AppearanceProvider} from "@/controls/Appearance";
 import {iso} from "@/lib/iso";
-import classNames from "classnames";
-import {MacKeyboardProvider, useMacKeyboard} from "@/app/MacKeyboard";
 
-function AppImpl() {
+export default function App() {
     const [initialRunDef, editInitialRunDef] = useMemo(() => {
         const runDef = runDefFromUrl(iso().location.href);
         const isEdit = iso().location.searchParams.has("edit");
@@ -31,8 +29,6 @@ function AppImpl() {
         window.addEventListener("popstate", listener);
         return () => window.removeEventListener("popstate", listener);
     }, []);
-
-    const {isKeyboardVisible} = useMacKeyboard();
 
     let contents;
     let footer: React.ReactElement | undefined = <Footer />;
@@ -117,7 +113,7 @@ function AppImpl() {
     }
 
     return (
-        <div className={classNames("App", {"top-align": isKeyboardVisible})}>
+        <div className="App">
             {contents}
             {footer}
         </div>
@@ -136,8 +132,7 @@ const EmulatorsPreview = React.lazy(
 // suspense boundaries.
 // Don't do this if we're going to load a machine straight away, both because
 // it's not needed and because the change in the component type can lead to a
-// mount and unmount if we end up re-rendering (e.g. due to the keyboard state
-// changing).
+// mount and unmount if we end up re-rendering.
 const macLoader = () => import("@/app/MacLoader");
 let MacLoader: React.ComponentType<MacLoaderProps> = React.lazy(macLoader);
 if (
@@ -147,12 +142,4 @@ if (
     setTimeout(async () => {
         MacLoader = (await macLoader()).default;
     }, 1000);
-}
-
-export default function App() {
-    return (
-        <MacKeyboardProvider>
-            <AppImpl />
-        </MacKeyboardProvider>
-    );
 }

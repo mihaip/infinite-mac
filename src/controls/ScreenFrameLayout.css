@@ -1,0 +1,32 @@
+.ScreenFrameLayout {
+    --screen-frame-layout-panel-gap: 12px;
+
+    display: grid;
+    width: 100%;
+    height: 100dvh;
+    /* Equal outer tracks center the screen until a panel needs more space.
+       Then only the opposite track shrinks, down to zero. Oversized screens
+       stay at the top/left so their menu bars remain reachable. */
+    grid-template-columns:
+        minmax(0, 1fr) var(--screen-frame-layout-width)
+        minmax(var(--screen-frame-layout-right), 1fr);
+    grid-template-rows:
+        minmax(0, 1fr) var(--screen-frame-layout-height)
+        minmax(var(--screen-frame-layout-bottom), 1fr);
+}
+
+.ScreenFrameLayout-Frame {
+    grid-column: 2;
+    grid-row: 2;
+    /* Reserve the scaled size above, while retaining the canvas's local input
+       coordinates. CSS zoom changes MouseEvent.offsetX/Y in Chrome. */
+    display: flow-root;
+    width: max-content;
+    height: max-content;
+    transform-origin: top left;
+}
+
+.ScreenFrameLayout-Frame > .ScreenFrame {
+    /* Include the outer chamfer in the space reserved for the screen. */
+    margin: var(--screen-outer-chamfer-size);
+}

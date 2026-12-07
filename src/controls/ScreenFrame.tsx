@@ -13,7 +13,6 @@ export type ScreenFrameProps = {
     bezelSize?: "Small" | "Small-ish" | "Medium" | "Large";
     width: number;
     height: number;
-    scale?: number;
     fullscreen?: boolean;
     logoOverride?: "Be" | "A/UX";
     led?: "None" | "On" | "Loading";
@@ -57,7 +56,6 @@ export function ScreenFrame(props: ScreenFrameProps) {
         bezelSize = "Large",
         width,
         height,
-        scale,
         fullscreen,
         logoOverride,
         led = "None",
@@ -118,7 +116,6 @@ export function ScreenFrame(props: ScreenFrameProps) {
             style={{
                 width: `calc(${width}px + 2 * var(--screen-underscan))`,
                 height: `calc(${height}px + 2 * var(--screen-underscan))`,
-                transform: scale === undefined ? undefined : `scale(${scale})`,
                 viewTransitionName,
             }}
             {...divProps}>

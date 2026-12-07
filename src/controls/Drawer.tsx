@@ -10,6 +10,7 @@ import {appearanceSystemFont, useAppearance} from "@/controls/Appearance";
 import classNames from "classnames";
 import {Placard} from "@/controls/Placard";
 import "@/controls/Drawer.css";
+import {useScreenFrameLayoutInset} from "@/controls/ScreenFrameLayout";
 
 const DrawerContainerContext = createContext({
     anyDrawerExpanded: false,
@@ -21,10 +22,12 @@ export function DrawersContainer({
     placement = "bottom",
 }: PropsWithChildren<{placement?: "bottom" | "right"}>) {
     const [anyDrawerExpanded, setAnyDrawerExpanded] = useState(false);
+    const insetRef = useScreenFrameLayoutInset(placement, anyDrawerExpanded);
     return (
         <DrawerContainerContext.Provider
             value={{anyDrawerExpanded, setAnyDrawerExpanded}}>
             <div
+                ref={insetRef}
                 className={classNames("Drawers-Container", {
                     "Drawers-Container-Right": placement === "right",
                 })}>

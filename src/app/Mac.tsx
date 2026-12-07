@@ -26,7 +26,7 @@ import {
     type ScreenFrameProps,
     ScreenFrame,
 } from "@/controls/ScreenFrame";
-import {MacKeyboard, useMacKeyboard} from "@/app/MacKeyboard";
+import {MacKeyboard} from "@/app/MacKeyboard";
 import {Dialog} from "@/controls/Dialog";
 import {SAVED_HD} from "@/defs/disks";
 import {type MachineDef, DEFAULT_SUPPORTED_SCREEN_SIZES} from "@/defs/machines";
@@ -57,6 +57,7 @@ import {useHotkeys} from "@/lib/useHotkeys";
 import {useScreenRecording} from "@/lib/useScreenRecording";
 import {viewTransitionNameForDisk} from "@/lib/view-transitions";
 import {DrawersContainer} from "@/controls/Drawer";
+import {ScreenFrameLayout} from "@/controls/ScreenFrameLayout";
 import {
     handleLibraryURL,
     MacLibrary,
@@ -127,6 +128,7 @@ export default function Mac({
     );
     const [scale, setScale] = useState(initialScale);
     const [fullscreen, setFullscreen] = useState(false);
+    const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
     const [emulatorLoadingProgress, setEmulatorLoadingProgress] = useState([
         0, 0,
     ]);
@@ -686,13 +688,9 @@ export default function Mac({
         !settingsVisible && !emulatorErrorText
     );
 
-    const {isKeyboardVisible, setIsKeyboardVisible} = useMacKeyboard();
     const handleKeyboardClick = () => {
         setIsKeyboardVisible(!isKeyboardVisible);
     };
-    useEffect(() => {
-        return () => setIsKeyboardVisible(false);
-    }, [setIsKeyboardVisible]);
 
     const handleKeyDown = useCallback((code: string) => {
         emulatorRef.current?.handleExternalInput({
@@ -1087,151 +1085,144 @@ export default function Mac({
     const screenClassName = classNames("Mac-Screen", {
         "Mac-Screen-Smooth-Scaling": smoothScaling,
     });
+
+    const screenFrame = (
+        <ScreenFrame
+            className="Mac"
+            bezelStyle={machine.bezelStyle}
+            logoOverride={
+                bootDiskFamily === "aux"
+                    ? "A/UX"
+                    : bootDiskFamily === "beos"
+                      ? "Be"
+                      : undefined
+            }
+            viewTransitionName={
+                disks.length ? viewTransitionNameForDisk(disks[0]) : undefined
+            }
+            bezelSize={bezelSize}
+            width={screenWidth}
+            height={screenHeight}
+            fullscreen={
+                fullscreen ||
+                // These screen sizes always want fullscreen-like bezels
+                screenSizeProp === "fullscreen" ||
+                screenSizeProp === "window" ||
+                screenSizeProp === "embed"
+            }
+            led={
+                (!emulatorLoaded && !debugPaused) || emulatorLoadingDiskChunk
+                    ? "Loading"
+                    : "On"
+            }
+            onLedClick={
+                hasEmulatorStats
+                    ? () => setEmulatorStatsExpanded(expanded => !expanded)
+                    : undefined
+            }
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            controls={controls}
+            screen={
+                <canvas
+                    className={screenClassName}
+                    ref={screenRef}
+                    width={screenWidth}
+                    height={screenHeight}
+                    onContextMenu={e => e.preventDefault()}
+                    onPointerMove={handlePointerMove}
+                    onPointerDown={handlePointerDown}
+                />
+            }>
+            {progress}
+            {canLoadFilesOrDisks && dragCount > 0 && (
+                <div
+                    className={classNames("Mac-Overlay", "Mac-Drag-Overlay", {
+                        "Mac-Drag-Overlay-Downloads": canLoadFiles,
+                        "Mac-Drag-Overlay-BlueSCSI":
+                            runDefSupportsBlueSCSI(runDef),
+                        "Mac-Drag-Overlay-Outside-World":
+                            !runDefSupportsBlueSCSI(runDef) && canLoadFiles,
+                    })}
+                />
+            )}
+            {ethernetProviderRef.current && (
+                <MacEthernetStatus
+                    provider={ethernetProviderRef.current}
+                    peers={ethernetPeers}
+                />
+            )}
+            {emulatorStats && hasEmulatorStats && emulatorStatsExpanded && (
+                <MacEmulatorStats store={emulatorStats} />
+            )}
+            {settingsVisible && (
+                <MacSettings
+                    emulatorType={emulatorType}
+                    emulatorSettings={emulatorSettings}
+                    setEmulatorSettings={setEmulatorSettings}
+                    hasSavedHD={hasSavedHD}
+                    onStorageReset={() => {
+                        varz.increment("emulator_disk_saver_reset");
+                        void emulatorRef.current?.restart(() =>
+                            resetDiskSaver(SAVED_HD)
+                        );
+                    }}
+                    onStorageExport={() => {
+                        void emulatorRef.current?.restart(async () => {
+                            setEmulatorToastText("Exporting disk…", 0);
+                            await exportDiskSaver(SAVED_HD);
+                            setEmulatorToastText(
+                                "Disk exported, check your downloads folder."
+                            );
+                        });
+                        varz.increment("emulator_disk_saver_export");
+                    }}
+                    onStorageImport={() => {
+                        void emulatorRef.current?.restart(() =>
+                            importDiskSaver(SAVED_HD)
+                        );
+                        varz.increment("emulator_disk_saver_import");
+                    }}
+                    onSaveImage={deviceImage => {
+                        void emulatorRef.current?.restart(async () => {
+                            setEmulatorToastText("Exporting disk image…", 0);
+                            await saveDiskSaverImage(SAVED_HD, deviceImage);
+                            setEmulatorToastText(
+                                "Disk image exported, check your downloads folder."
+                            );
+                        });
+                        varz.increment("emulator_disk_saver_save_image");
+                    }}
+                    onDone={() => setSettingsVisible(false)}
+                />
+            )}
+            {emulatorErrorText && (
+                <MacError
+                    text={emulatorErrorText}
+                    onDone={() => setEmulatorErrorText("")}
+                />
+            )}
+            {isKeyboardVisible && (
+                <MacKeyboard
+                    bezelStyle={machine.bezelStyle}
+                    emulatorType={machine.emulatorType}
+                    fullSize={window.innerWidth >= 768}
+                    onKeyDown={handleKeyDown}
+                    onKeyUp={handleKeyUp}
+                    onClose={() => setIsKeyboardVisible(false)}
+                />
+            )}
+        </ScreenFrame>
+    );
+
     const drawersVisible =
         !fullscreen && screenSizeProp !== "embed" && !isKeyboardVisible;
 
     return (
-        <>
-            <ScreenFrame
-                className="Mac"
-                bezelStyle={machine.bezelStyle}
-                logoOverride={
-                    bootDiskFamily === "aux"
-                        ? "A/UX"
-                        : bootDiskFamily === "beos"
-                          ? "Be"
-                          : undefined
-                }
-                viewTransitionName={
-                    disks.length
-                        ? viewTransitionNameForDisk(disks[0])
-                        : undefined
-                }
-                bezelSize={bezelSize}
-                width={screenWidth}
-                height={screenHeight}
-                scale={scale}
-                fullscreen={
-                    fullscreen ||
-                    // These screen sizes always want fullscreen-like bezels
-                    screenSizeProp === "fullscreen" ||
-                    screenSizeProp === "window" ||
-                    screenSizeProp === "embed"
-                }
-                led={
-                    (!emulatorLoaded && !debugPaused) ||
-                    emulatorLoadingDiskChunk
-                        ? "Loading"
-                        : "On"
-                }
-                onLedClick={
-                    hasEmulatorStats
-                        ? () => setEmulatorStatsExpanded(expanded => !expanded)
-                        : undefined
-                }
-                onDragStart={handleDragStart}
-                onDragOver={handleDragOver}
-                onDragEnter={handleDragEnter}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                controls={controls}
-                screen={
-                    <canvas
-                        className={screenClassName}
-                        ref={screenRef}
-                        width={screenWidth}
-                        height={screenHeight}
-                        onContextMenu={e => e.preventDefault()}
-                        onPointerMove={handlePointerMove}
-                        onPointerDown={handlePointerDown}
-                    />
-                }>
-                {progress}
-                {canLoadFilesOrDisks && dragCount > 0 && (
-                    <div
-                        className={classNames(
-                            "Mac-Overlay",
-                            "Mac-Drag-Overlay",
-                            {
-                                "Mac-Drag-Overlay-Downloads": canLoadFiles,
-                                "Mac-Drag-Overlay-BlueSCSI":
-                                    runDefSupportsBlueSCSI(runDef),
-                                "Mac-Drag-Overlay-Outside-World":
-                                    !runDefSupportsBlueSCSI(runDef) &&
-                                    canLoadFiles,
-                            }
-                        )}
-                    />
-                )}
-                {ethernetProviderRef.current && (
-                    <MacEthernetStatus
-                        provider={ethernetProviderRef.current}
-                        peers={ethernetPeers}
-                    />
-                )}
-                {emulatorStats && hasEmulatorStats && emulatorStatsExpanded && (
-                    <MacEmulatorStats store={emulatorStats} />
-                )}
-                {settingsVisible && (
-                    <MacSettings
-                        emulatorType={emulatorType}
-                        emulatorSettings={emulatorSettings}
-                        setEmulatorSettings={setEmulatorSettings}
-                        hasSavedHD={hasSavedHD}
-                        onStorageReset={() => {
-                            varz.increment("emulator_disk_saver_reset");
-                            void emulatorRef.current?.restart(() =>
-                                resetDiskSaver(SAVED_HD)
-                            );
-                        }}
-                        onStorageExport={() => {
-                            void emulatorRef.current?.restart(async () => {
-                                setEmulatorToastText("Exporting disk…", 0);
-                                await exportDiskSaver(SAVED_HD);
-                                setEmulatorToastText(
-                                    "Disk exported, check your downloads folder."
-                                );
-                            });
-                            varz.increment("emulator_disk_saver_export");
-                        }}
-                        onStorageImport={() => {
-                            void emulatorRef.current?.restart(() =>
-                                importDiskSaver(SAVED_HD)
-                            );
-                            varz.increment("emulator_disk_saver_import");
-                        }}
-                        onSaveImage={deviceImage => {
-                            void emulatorRef.current?.restart(async () => {
-                                setEmulatorToastText(
-                                    "Exporting disk image…",
-                                    0
-                                );
-                                await saveDiskSaverImage(SAVED_HD, deviceImage);
-                                setEmulatorToastText(
-                                    "Disk image exported, check your downloads folder."
-                                );
-                            });
-                            varz.increment("emulator_disk_saver_save_image");
-                        }}
-                        onDone={() => setSettingsVisible(false)}
-                    />
-                )}
-                {emulatorErrorText && (
-                    <MacError
-                        text={emulatorErrorText}
-                        onDone={() => setEmulatorErrorText("")}
-                    />
-                )}
-                {isKeyboardVisible && (
-                    <MacKeyboard
-                        bezelStyle={machine.bezelStyle}
-                        emulatorType={machine.emulatorType}
-                        fullSize={window.innerWidth >= 768}
-                        onKeyDown={handleKeyDown}
-                        onKeyUp={handleKeyUp}
-                    />
-                )}
-            </ScreenFrame>
+        <ScreenFrameLayout scale={scale} screenFrame={screenFrame}>
             {drawersVisible && (
                 <DrawersContainer placement="right">
                     {emulatorRef.current?.resources && (
@@ -1271,7 +1262,7 @@ export default function Mac({
                     )}
                 </DrawersContainer>
             )}
-        </>
+        </ScreenFrameLayout>
     );
 }
 

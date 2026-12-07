@@ -9,11 +9,3 @@
     min-width: 100%;
     width: auto;
 }
-
-.App.top-align {
-    justify-content: start;
-}
-
-.App:has(> .Drawers-Container-Right > .Drawer-Expanded) {
-    align-items: start;
-}
