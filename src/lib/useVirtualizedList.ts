@@ -4,6 +4,7 @@ import {
     observeElementOffset,
     observeElementRect,
     useVirtualizer,
+    type ReactVirtualizerOptions,
 } from "@tanstack/react-virtual";
 
 /**
@@ -14,12 +15,11 @@ export function useVirtualizedList({
     getItemKey,
     estimateSize,
     overscan,
-}: {
-    count: number;
-    getItemKey: (index: number) => number;
-    estimateSize: (index: number) => number;
-    overscan: number;
-}) {
+    rangeExtractor,
+}: Pick<
+    ListVirtualizerOptions,
+    "count" | "getItemKey" | "estimateSize" | "overscan" | "rangeExtractor"
+>) {
     const scrollRef = useRef<HTMLDivElement>(null);
     const reportScrollOffset =
         useRef<(offset: number, isScrolling: boolean) => void>();
@@ -31,6 +31,7 @@ export function useVirtualizedList({
         getItemKey,
         estimateSize,
         overscan,
+        rangeExtractor,
         anchorTo: "end",
         followOnAppend: true,
         scrollEndThreshold: 8,
@@ -88,3 +89,8 @@ export function useVirtualizedList({
     });
     return {virtualizer, scrollRef};
 }
+
+type ListVirtualizerOptions = ReactVirtualizerOptions<
+    HTMLDivElement,
+    HTMLElement
+>;

@@ -4,6 +4,7 @@ import {
     type ResourcePreviews,
     type ResourcePreviewImage,
     type ResourcePreviewResult,
+    hasResourcePreview,
 } from "@/emulator/ui/resource-preview";
 import {
     decodeStandardIcons,
@@ -19,6 +20,7 @@ import {
 } from "@/emulator/common/toolbox/patterns";
 import {useEffect, useState} from "react";
 import {decodePict} from "@/pict/pict";
+import unknownResourceIcon from "@/Images/ResEdit/Unknown.png";
 
 export function ResourcePreview({
     event,
@@ -41,6 +43,68 @@ export function ResourcePreview({
         case "error":
             return <ResourcePreviewError message={preview.message} />;
     }
+}
+
+export function ResourceThumbnail({
+    event,
+    previews,
+}: {
+    event: ResourceLoadEvent;
+    previews: ResourcePreviews;
+}) {
+    return (
+        <div className="ResourceThumbnail">
+            {hasResourcePreview(event) ? (
+                <ResourceThumbnailContents event={event} previews={previews} />
+            ) : (
+                <ResourceThumbnailFallback message="No preview available" />
+            )}
+        </div>
+    );
+}
+
+function ResourceThumbnailContents({
+    event,
+    previews,
+}: {
+    event: ResourceLoadEvent;
+    previews: ResourcePreviews;
+}) {
+    const preview = useResourcePreview(event, previews);
+    if (preview?.type === "image" && preview.images[0]) {
+        return (
+            <ResourcePreviewBitmap
+                image={preview.images[0]}
+                alt={`${event.type} ${event.resourceId}`}
+                maxSize={THUMBNAIL_SIZE}
+                showHotspot={false}
+            />
+        );
+    }
+    return (
+        <ResourceThumbnailFallback
+            message={
+                !preview
+                    ? "Rendering preview…"
+                    : preview.type === "error"
+                      ? preview.message
+                      : "No bitmap preview available"
+            }
+        />
+    );
+}
+
+function ResourceThumbnailFallback({message}: {message: string}) {
+    return (
+        <img
+            className="ResourceThumbnail-Fallback"
+            src={unknownResourceIcon}
+            width={THUMBNAIL_SIZE}
+            height={THUMBNAIL_SIZE}
+            alt={message}
+            title={message}
+        />
+    );
 }
 
 function useResourcePreview(
@@ -91,17 +155,24 @@ function ResourcePreviewImages({
 function ResourcePreviewBitmap({
     image,
     alt,
+    maxSize,
+    showHotspot = true,
 }: {
     image: ResourcePreviewImage;
     alt: string;
+    maxSize?: number;
+    showHotspot?: boolean;
 }) {
-    const scale =
-        image.width <= MAX_SCALED_BITMAP_SIZE &&
-        image.height <= MAX_SCALED_BITMAP_SIZE
-            ? PREVIEW_SCALE
-            : 1;
+    const scale = maxSize
+        ? Math.min(maxSize / image.width, maxSize / image.height, 1)
+        : 1;
     return (
-        <div className="ResourcePreviewBitmap">
+        <div
+            className={
+                maxSize
+                    ? "ResourcePreviewBitmap ResourcePreviewBitmap-Thumbnail"
+                    : "ResourcePreviewBitmap"
+            }>
             <div className="ResourcePreviewBitmap-Image">
                 <img
                     src={image.src}
@@ -109,7 +180,7 @@ function ResourcePreviewBitmap({
                     height={image.height * scale}
                     alt={alt}
                 />
-                {image.hotspot && (
+                {image.hotspot && showHotspot && (
                     <span
                         className="ResourcePreviewBitmap-Hotspot"
                         style={{
@@ -124,8 +195,7 @@ function ResourcePreviewBitmap({
     );
 }
 
-const PREVIEW_SCALE = 2;
-const MAX_SCALED_BITMAP_SIZE = 32;
+const THUMBNAIL_SIZE = 32;
 
 STANDARD_ICON_TYPES.map(iconType =>
     registerResourcePreviewer(iconType, {

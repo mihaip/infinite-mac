@@ -1,11 +1,13 @@
 import {Drawer, DrawerContents, DrawerHeader} from "@/controls/Drawer";
 import {Input} from "@/controls/Input";
-import {ResourcePreview} from "@/app/resources/ResourcePreview";
+import {Placard} from "@/controls/Placard";
+import {ResourceThumbnail} from "@/app/resources/ResourcePreview";
 import resourcesIcon from "@/Images/Resources.png";
 import {
     useCallback,
     useEffect,
     useLayoutEffect,
+    useMemo,
     useState,
     useSyncExternalStore,
 } from "react";
@@ -16,13 +18,15 @@ import {
     createResourceEventSearchPredicate,
     formatResourceEventSource,
 } from "@/emulator/ui/resource-events";
-import {
-    hasResourcePreview,
-    type ResourcePreviews,
-} from "@/emulator/ui/resource-preview";
+import {type ResourcePreviews} from "@/emulator/ui/resource-preview";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import "@/app/resources/MacResources.css";
 import {initializePict} from "@/pict/pict";
+import {defaultRangeExtractor, type Range} from "@tanstack/react-virtual";
+import {
+    resourceEventRows,
+    type ResourceEventRow,
+} from "@/app/resources/resource-event-rows";
 
 export function MacResources({events}: {events: ResourceEvents}) {
     const [search, setSearch] = useState("");
@@ -31,7 +35,7 @@ export function MacResources({events}: {events: ResourceEvents}) {
             title="Resources"
             titleIconUrl={resourcesIcon}
             contents={() => (
-                <DrawerContents>
+                <DrawerContents className="MacResources-Contents">
                     <ResourceEventList
                         events={events}
                         search={search}
@@ -63,8 +67,11 @@ function ResourceEventList({
         search,
         createResourceEventSearchPredicate
     );
-    const {virtualizer, scrollRef} =
-        useResourceEventsVirtualizer(resourceEvents);
+    const rows = useMemo(
+        () => resourceEventRows(resourceEvents),
+        [resourceEvents]
+    );
+    const {virtualizer, scrollRef, items} = useResourceEventsVirtualizer(rows);
     useLayoutEffect(() => {
         virtualizer.scrollToEnd();
     }, [events, search, virtualizer]);
@@ -95,21 +102,46 @@ function ResourceEventList({
                     <ol
                         className="MacResources-Events"
                         style={{height: virtualizer.getTotalSize()}}>
-                        {virtualizer.getVirtualItems().map(item => (
-                            <li
-                                className="MacResources-Row"
-                                key={item.key}
-                                ref={virtualizer.measureElement}
-                                data-index={item.index}
-                                aria-posinset={item.index + 1}
-                                aria-setsize={resourceEvents.length}
-                                style={{top: item.start}}>
-                                <ResourceEvent
-                                    event={resourceEvents[item.index]}
-                                    previews={events.previews}
-                                />
-                            </li>
-                        ))}
+                        {items.map(item => {
+                            const row = rows[item.index];
+                            if (row.type === "group") {
+                                return (
+                                    <li
+                                        className="MacResources-Row MacResources-Group"
+                                        key={item.key}
+                                        style={{
+                                            top: item.start,
+                                            height:
+                                                RESOURCE_GROUP_HEIGHT +
+                                                row.count *
+                                                    RESOURCE_EVENT_HEIGHT,
+                                        }}>
+                                        <div
+                                            className="MacResources-GroupHeader"
+                                            ref={virtualizer.measureElement}
+                                            data-index={item.index}>
+                                            <ResourceEventGroup
+                                                event={row.event}
+                                                count={row.count}
+                                            />
+                                        </div>
+                                    </li>
+                                );
+                            }
+                            return (
+                                <li
+                                    className="MacResources-Row"
+                                    key={item.key}
+                                    ref={virtualizer.measureElement}
+                                    data-index={item.index}
+                                    style={{top: item.start}}>
+                                    <ResourceEvent
+                                        event={row.event}
+                                        previews={events.previews}
+                                    />
+                                </li>
+                            );
+                        })}
                     </ol>
                 )}
             </div>
@@ -180,58 +212,90 @@ function ResourceEvent({
 }) {
     return (
         <div className="MacResources-Event">
-            <div className="MacResources-EventHeader">
+            <ResourceThumbnail event={event} previews={previews} />
+            <div className="MacResources-EventLabel">
                 <strong>
                     {event.type} {event.resourceId}
                 </strong>
-                {event.name && <span>{event.name}</span>}
-                <time dateTime={new Date(event.timestamp).toISOString()}>
-                    {new Date(event.timestamp).toLocaleTimeString()}
-                </time>
+                {event.name && <span title={event.name}>{event.name}</span>}
             </div>
-            <div>
-                {formatResourceEventSource(event)}
-                {" · "}
-                {event.data.byteLength.toLocaleString()} bytes
+            <div className="MacResources-EventMetadata">
+                <span>{event.data.byteLength.toLocaleString()} bytes</span>
             </div>
-            {event.processName && <div>Loaded by {event.processName}</div>}
-            {hasResourcePreview(event) ? (
-                <ResourcePreview event={event} previews={previews} />
-            ) : (
-                <pre>{hexSnippet(event.data)}</pre>
-            )}
         </div>
     );
 }
 
-function useResourceEventsVirtualizer(events: readonly ResourceLoadEvent[]) {
-    return useVirtualizedList({
-        count: events.length,
-        getItemKey: useCallback(index => events[index].id, [events]),
-        estimateSize: () => 140,
+function ResourceEventGroup({
+    event,
+    count,
+}: {
+    event: ResourceLoadEvent;
+    count: number;
+}) {
+    const source = formatResourceEventSource(event);
+    const name = event.isRom
+        ? "ROM"
+        : (event.file?.name ??
+          event.file?.path?.slice(event.file.path.lastIndexOf(":") + 1) ??
+          "Source unavailable");
+    return (
+        <Placard className="ResourceEventGroup">
+            <div className="ResourceEventGroup-Source">
+                <h3 title={name}>{name}</h3>
+                {source !== name && (
+                    <div className="ResourceEventGroup-Path" title={source}>
+                        {source}
+                    </div>
+                )}
+            </div>
+            <div className="ResourceEventGroup-Summary">
+                <strong
+                    className="ResourceEventGroup-Program"
+                    title={event.processName}>
+                    {event.processName ?? "Unknown program"}
+                </strong>
+                <div className="ResourceEventGroup-Count">
+                    {count.toLocaleString()}{" "}
+                    {count === 1 ? "resource" : "resources"}
+                </div>
+            </div>
+        </Placard>
+    );
+}
+
+function useResourceEventsVirtualizer(rows: readonly ResourceEventRow[]) {
+    const rangeExtractor = useCallback(
+        (range: Range) => {
+            const activeHeaderIndex = rows[range.startIndex].headerIndex;
+            return [
+                ...new Set([
+                    activeHeaderIndex,
+                    ...defaultRangeExtractor(range),
+                ]),
+            ].sort((a, b) => a - b);
+        },
+        [rows]
+    );
+    const {virtualizer, scrollRef} = useVirtualizedList({
+        count: rows.length,
+        getItemKey: useCallback(
+            index => `${rows[index].type}-${rows[index].event.id}`,
+            [rows]
+        ),
+        estimateSize: useCallback(
+            index =>
+                rows[index].type === "group"
+                    ? RESOURCE_GROUP_HEIGHT
+                    : RESOURCE_EVENT_HEIGHT,
+            [rows]
+        ),
         overscan: 5,
+        rangeExtractor,
     });
+    const items = virtualizer.getVirtualItems();
+    return {virtualizer, scrollRef, items};
 }
 
-const HEX_SNIPPET_BYTES = 64;
-const HEX_BYTES_PER_LINE = 16;
-
-function hexSnippet(data: Uint8Array): string {
-    const lines: string[] = [];
-    const length = Math.min(data.byteLength, HEX_SNIPPET_BYTES);
-    for (let offset = 0; offset < length; offset += HEX_BYTES_PER_LINE) {
-        const bytes = data.subarray(
-            offset,
-            Math.min(offset + HEX_BYTES_PER_LINE, length)
-        );
-        lines.push(
-            Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join(
-                " "
-            )
-        );
-    }
-    if (data.byteLength > length) {
-        lines.push("…");
-    }
-    return lines.join("\n");
-}
+const RESOURCE_GROUP_HEIGHT = 52;
+const RESOURCE_EVENT_HEIGHT = 48;

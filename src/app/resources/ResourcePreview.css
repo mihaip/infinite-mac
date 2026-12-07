@@ -6,11 +6,34 @@
     margin-top: 8px;
 }
 
+.ResourceThumbnail {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ResourceThumbnail-Fallback {
+    image-rendering: pixelated;
+}
+
 .ResourcePreviewBitmap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
     padding: 4px;
     border: 1px solid #bbb;
     background: repeating-conic-gradient(#e8e8e8 0% 25%, #fff 0% 50%) 0 / 8px
         8px;
+}
+
+.ResourcePreviewBitmap-Thumbnail {
+    border: 0;
+    padding: 0;
 }
 
 .ResourcePreviewBitmap-Image {

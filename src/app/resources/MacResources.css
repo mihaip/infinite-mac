@@ -1,3 +1,7 @@
+.MacResources-Contents {
+    --drawer-contents-size: 560px;
+}
+
 .MacResources-Container {
     flex: 1;
     min-height: 0;
@@ -53,27 +57,128 @@
     width: 100%;
 }
 
+.MacResources-Group {
+    /* Bound the sticky header to its group while event rows stay virtualized. */
+    z-index: 1;
+    pointer-events: none;
+}
+
+.MacResources-GroupHeader {
+    position: sticky;
+    top: 0;
+    pointer-events: auto;
+}
+
 .MacResources-Event {
-    padding: 12px;
-    border-bottom: 1px solid #ccc;
-    overflow-wrap: anywhere;
-}
-
-.MacResources-Event .MacResources-EventHeader {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: baseline;
-    margin-bottom: 4px;
+    align-items: center;
+    gap: 12px;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 7px 12px;
+    border-bottom: 1px solid #ddd;
 }
 
-.MacResources-Event .MacResources-EventHeader time {
-    margin-left: auto;
+.MacResources-EventLabel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    line-height: 17px;
+}
+
+.MacResources-EventLabel span,
+.MacResources-EventLabel strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.MacResources-EventLabel span {
     color: #555;
 }
 
-.MacResources-Event pre {
-    font: 12px monospace;
-    white-space: pre-wrap;
-    margin: 8px 0 0;
+.MacResources-EventLabel strong {
+    font-size: 14px;
+}
+
+.MacResources-EventMetadata {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    color: #555;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.ResourceEventGroup.Placard {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    height: 52px;
+    box-sizing: border-box;
+    padding: 8px 12px 7px;
+    line-height: 18px;
+    /* The drawer frame supplies the side borders. */
+    border-inline-width: 0;
+    /* Paint the top rule outside, sharing one pixel with an adjoining header. */
+    border-top-width: 0;
+}
+
+.ResourceEventGroup::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    inset-inline: 0;
+    border-top: inherit;
+    border-top-width: 1px;
+    pointer-events: none;
+}
+
+.ResourceEventGroup h3 {
+    font-size: 15px;
+    line-height: 18px;
+    margin: 0;
+}
+
+.ResourceEventGroup-Source {
+    flex: 1;
+    min-width: 0;
+}
+
+.ResourceEventGroup-Summary {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    max-width: 35vw;
+    text-align: right;
+}
+
+.ResourceEventGroup h3,
+.ResourceEventGroup-Program,
+.ResourceEventGroup-Path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.ResourceEventGroup-Program {
+    font-size: 14px;
+}
+
+.ResourceEventGroup-Path,
+.ResourceEventGroup-Count {
+    color: #555;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.ResourceEventGroup-Count {
+    text-align: right;
+    white-space: nowrap;
 }
