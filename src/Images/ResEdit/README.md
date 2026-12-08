@@ -10,5 +10,10 @@ per row. Types with identical decoded pixels share a sprite cell and index.
 The 17 types with color artwork use `icl4`; the remaining 128 use
 monochrome `ICON` resources. There are no `icl8` type icons in this archive.
 
+Type icons have no stored masks. The script derives a mask from each monochrome
+`ICON` using a [CalcMask-like edge fill](https://dev.os9.ca/techpubs/mac/QuickDraw/QuickDraw-164.html):
+background pixels reachable from any edge become transparent, while ink and
+enclosed white areas remain opaque. The same mask is applied to `icl4` artwork.
+
 These icons are fallbacks when a resource preview is unavailable. Unknown types
 use ResEdit's original `????` icon (`ICON` 1014).

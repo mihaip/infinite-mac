@@ -53,6 +53,7 @@ def main():
     for name, resource_id, mono in icons:
         color = resources.get((b"icl4", resource_id))
         image = bitmap(bytes(color), 4) if color is not None else bitmap(mono)
+        image.putalpha(calc_mask(mono))
         pixels = image.tobytes()
         position = positions.get(pixels)
         if position is None:
@@ -90,6 +91,31 @@ def bitmap(data: bytes, depth: int = 1) -> Image.Image:
             (value >> 16, (value >> 8) & 255, value & 255, 255),
         )
     return image
+
+
+def calc_mask(mono: bytes) -> Image.Image:
+    """Keep ink and enclosed areas opaque, as QuickDraw's CalcMask does."""
+    mask = Image.new("L", (ICON_SIZE, ICON_SIZE), 255)
+    pending = [
+        point
+        for edge in range(ICON_SIZE)
+        for point in (
+            (edge, 0),
+            (edge, ICON_SIZE - 1),
+            (0, edge),
+            (ICON_SIZE - 1, edge),
+        )
+    ]
+    while pending:
+        x, y = pending.pop()
+        if not (0 <= x < ICON_SIZE and 0 <= y < ICON_SIZE):
+            continue
+        pixel = y * ICON_SIZE + x
+        if mask.getpixel((x, y)) == 0 or mono[pixel // 8] & (128 >> (pixel % 8)):
+            continue
+        mask.putpixel((x, y), 0)
+        pending.extend(((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))
+    return mask
 
 
 if __name__ == "__main__":
