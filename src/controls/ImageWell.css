@@ -1,0 +1,41 @@
+.ImageWell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px solid #000;
+    background: #fff;
+    padding: 8px;
+}
+
+.ImageWell-Platinum {
+    /* The inset black rule completes the two-pixel recessed frame. */
+    border-color: #8c8c8c #fff #fff #8c8c8c;
+    box-shadow: inset 0 0 0 1px #000;
+    padding: 9px;
+}
+
+.ImageWell-NeXT,
+.ImageWell-BeOS {
+    border-width: 4px;
+    border-image-slice: 4 fill;
+    border-image-width: 4px;
+}
+
+.ImageWell-NeXT {
+    border-image-source: url("@/Images/NeXTInput.png");
+}
+
+.ImageWell-BeOS {
+    border-image-source: url("@/Images/BeOSInput.png");
+}
+
+.ImageWell-Aqua {
+    /* Mac OS X 10.0 Extras.rsrc, Image Well pxm# 2047–2050 (normal state).
+       The asymmetric slices preserve the deeper shadow along the top. */
+    border-image-source: url("@/Images/AquaImageWell.png");
+    border-image-slice: 13 9 8 9 fill;
+    border-image-width: 13px 9px 8px 9px;
+    border-width: 13px 9px 8px 9px;
+    background: transparent;
+}
