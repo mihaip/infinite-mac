@@ -1,0 +1,200 @@
+.ResourceEventList {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.ResourceEventList-Hidden {
+    /* Keep the virtualized list's viewport and scroll position while in detail. */
+    visibility: hidden;
+}
+
+.ResourceEventsHeader.Drawer-Header {
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.ResourceEventsHeader-Search {
+    min-width: 0;
+}
+
+.ResourceEventsHeader-Status p {
+    margin: 8px 0 0;
+}
+
+.ResourceEventList-Scroller {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    overflow-anchor: none;
+    overscroll-behavior: contain;
+    color: #000;
+    background: #fff;
+    font:
+        13px system-ui,
+        sans-serif;
+    flex: 1;
+    min-height: 0;
+    outline: none;
+}
+
+.ResourceEventList-Scroller > p {
+    margin: 12px;
+}
+
+.ResourceEventList-Rows {
+    position: relative;
+    flex-shrink: 0;
+    list-style: none;
+    margin: 0;
+    margin-top: auto;
+    padding: 0;
+}
+
+.ResourceEventList-Row {
+    position: absolute;
+    width: 100%;
+}
+
+.ResourceEventList-Group {
+    /* Bound the sticky header to its group while event rows stay virtualized. */
+    z-index: 1;
+    pointer-events: none;
+}
+
+.ResourceEventList-GroupHeader {
+    position: sticky;
+    top: 0;
+    pointer-events: auto;
+}
+
+.ResourceEvent {
+    width: 100%;
+    border: 0;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 7px 12px;
+    border-bottom: 1px solid #ddd;
+}
+
+.ResourceEvent:hover {
+    background: #f3f3f3;
+}
+
+.ResourceEvent:active {
+    background: #ddd;
+}
+
+.ResourceEvent-Label {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    line-height: 17px;
+}
+
+.ResourceEvent-Label span,
+.ResourceEvent-Label strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ResourceEvent-Label span {
+    color: #555;
+}
+
+.ResourceEvent-Label strong {
+    font-size: 14px;
+}
+
+.ResourceEvent-Metadata {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    color: #555;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.ResourceEventGroup.Placard {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    height: 52px;
+    box-sizing: border-box;
+    padding: 8px 12px 7px;
+    line-height: 18px;
+    /* The drawer frame supplies the side borders. */
+    border-inline-width: 0;
+    /* Paint the top rule outside, sharing one pixel with an adjoining header. */
+    border-top-width: 0;
+}
+
+.ResourceEventGroup::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    inset-inline: 0;
+    border-top: inherit;
+    border-top-width: 1px;
+    pointer-events: none;
+}
+
+.ResourceEventGroup h3 {
+    font-size: 15px;
+    line-height: 18px;
+    margin: 0;
+}
+
+.ResourceEventGroup-Source {
+    flex: 1;
+    min-width: 0;
+}
+
+.ResourceEventGroup-Summary {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    max-width: 35vw;
+    text-align: right;
+}
+
+.ResourceEventGroup h3,
+.ResourceEventGroup-Program,
+.ResourceEventGroup-Path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.ResourceEventGroup-Program {
+    font-size: 14px;
+}
+
+.ResourceEventGroup-Path,
+.ResourceEventGroup-Count {
+    color: #555;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.ResourceEventGroup-Count {
+    text-align: right;
+    white-space: nowrap;
+}

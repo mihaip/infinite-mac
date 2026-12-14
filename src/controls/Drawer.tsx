@@ -112,8 +112,15 @@ export function DrawerContents({
     );
 }
 
-export function DrawerHeader({children}: PropsWithChildren) {
-    return <Placard className="Drawer-Header">{children}</Placard>;
+export function DrawerHeader({
+    children,
+    className,
+}: PropsWithChildren<{className?: string}>) {
+    return (
+        <Placard className={classNames("Drawer-Header", className)}>
+            {children}
+        </Placard>
+    );
 }
 
 export function DrawerList({

@@ -1,0 +1,92 @@
+.ResourceDetail {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    color: #000;
+    background: #fff;
+    font:
+        13px system-ui,
+        sans-serif;
+}
+
+.ResourceDetail-Platinum {
+    background: #eee;
+}
+
+.ResourceDetail-Header.Drawer-Header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    flex: none;
+}
+
+.ResourceDetail-Heading {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ResourceDetail-Heading h2 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.ResourceDetail-Contents {
+    overflow: auto;
+    overscroll-behavior: contain;
+    flex: 1;
+    min-height: 0;
+    padding: 12px;
+}
+
+.ResourceDetail-Metadata {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 0;
+}
+
+.ResourceDetail-Metadata dt {
+    font-weight: bold;
+    text-align: right;
+}
+
+.ResourceDetail-Metadata dt::after {
+    content: ":";
+}
+
+.ResourceDetail-Metadata dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.ResourceDetail-Preview {
+    margin: 20px 0;
+}
+
+.ResourceDetail-Hex {
+    margin-top: 20px;
+}
+
+.ResourceDetail-Preview > h3,
+.ResourceDetail-Hex > h3 {
+    font-size: 13px;
+    margin: 0 0 8px;
+}
+
+.ResourceDetail-Hex pre {
+    overflow: auto;
+    margin: 0;
+    padding: 8px;
+    background: #fff;
+    border-style: solid;
+    font: 11px/17px monospace;
+}
+
+.ResourceDetail-Hex p {
+    color: #555;
+    font-size: 12px;
+}

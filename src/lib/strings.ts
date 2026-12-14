@@ -1,3 +1,8 @@
+/** Choose the singular or regular -s plural for an English count. */
+export function pluralize(count: number, singular: string): string {
+    return count === 1 ? singular : `${singular}s`;
+}
+
 export function stringToArrayBuffer(config: string): ArrayBufferLike {
     return new TextEncoder().encode(config).buffer;
 }

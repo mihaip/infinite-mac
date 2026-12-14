@@ -181,6 +181,13 @@ export function formatResourceEventSource(event: ResourceLoadEvent): string {
     return source;
 }
 
+export function formatResourceEventProgram(event: ResourceLoadEvent): string {
+    return (
+        event.processName ??
+        (event.isStartup ? "System startup" : "Unknown program")
+    );
+}
+
 const RESOURCE_EVENT_LIMIT = 10_000;
 
 type ResourceEventsSnapshot = {

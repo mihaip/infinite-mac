@@ -30,6 +30,7 @@ Infinite Mac is a web-based multi-emulator platform for running classic Macintos
 
 ### React and UI
 
+- Use the `classNames` helper for conditional class names and combining static classes with dynamic ones.
 - Subscribe to changing state at the narrowest consumer. Frequent updates should rerender only the components that display them. Use external stores and focused subscription hooks where appropriate.
 - Fix shared behavior in the component or state owner responsible for it. Keep supported configurations consistent instead of adding consumer-specific workarounds.
 - Make independently useful components self-contained. Give them their own class names and scoped styles, and keep their behavior independent of incidental parent structure.

@@ -21,6 +21,7 @@ import {
 import {useEffect, useState} from "react";
 import {decodePict} from "@/pict/pict";
 import {ResourceIcon} from "@/app/resources/ResourceIcon";
+import {ImageWell} from "@/controls/ImageWell";
 
 export function ResourcePreview({
     event,
@@ -53,13 +54,13 @@ export function ResourceThumbnail({
     previews: ResourcePreviews;
 }) {
     return (
-        <div className="ResourceThumbnail">
+        <span className="ResourceThumbnail">
             {hasResourcePreview(event) ? (
                 <ResourceThumbnailContents event={event} previews={previews} />
             ) : (
                 <ResourceIcon type={event.type} title="No preview available" />
             )}
-        </div>
+        </span>
     );
 }
 
@@ -154,32 +155,30 @@ function ResourcePreviewBitmap({
     const scale = maxSize
         ? Math.min(maxSize / image.width, maxSize / image.height, 1)
         : 1;
-    return (
-        <div
-            className={
-                maxSize
-                    ? "ResourcePreviewBitmap ResourcePreviewBitmap-Thumbnail"
-                    : "ResourcePreviewBitmap"
-            }>
-            <div className="ResourcePreviewBitmap-Image">
-                <img
-                    src={image.src}
-                    width={image.width * scale}
-                    height={image.height * scale}
-                    alt={alt}
-                />
-                {image.hotspot && showHotspot && (
-                    <span
-                        className="ResourcePreviewBitmap-Hotspot"
-                        style={{
-                            left: (image.hotspot.x + 0.5) * scale,
-                            top: (image.hotspot.y + 0.5) * scale,
-                        }}>
-                        ×
-                    </span>
-                )}
-            </div>
-        </div>
+    const bitmap = (
+        <span className="ResourcePreviewBitmap-Image">
+            <img
+                src={image.src}
+                width={image.width * scale}
+                height={image.height * scale}
+                alt={alt}
+            />
+            {image.hotspot && showHotspot && (
+                <span
+                    className="ResourcePreviewBitmap-Hotspot"
+                    style={{
+                        left: `${((image.hotspot.x + 0.5) / image.width) * 100}%`,
+                        top: `${((image.hotspot.y + 0.5) / image.height) * 100}%`,
+                    }}>
+                    ×
+                </span>
+            )}
+        </span>
+    );
+    return maxSize ? (
+        <span className="ResourcePreviewBitmap">{bitmap}</span>
+    ) : (
+        <ImageWell className="ResourcePreviewBitmap">{bitmap}</ImageWell>
     );
 }
 
