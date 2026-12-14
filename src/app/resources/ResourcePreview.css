@@ -15,6 +15,12 @@
     justify-content: center;
 }
 
+.ResourcePreviewMetadata {
+    color: #555;
+    font-size: 12px;
+    line-height: 16px;
+}
+
 .ResourcePreviewBitmap {
     box-sizing: border-box;
     max-width: 100%;
@@ -29,6 +35,9 @@
     position: relative;
     min-width: 0;
     max-width: 100%;
+}
+
+.ResourcePreviewBitmap-Image-Checkerboard {
     background: repeating-conic-gradient(#e8e8e8 0% 25%, #fff 0% 50%) 0 / 8px
         8px;
 }
@@ -38,6 +47,10 @@
     max-width: 100%;
     height: auto;
     image-rendering: pixelated;
+}
+
+.ResourcePreviewBitmap-Image-Downscaled img {
+    image-rendering: auto;
 }
 
 .ResourcePreviewBitmap-Hotspot {

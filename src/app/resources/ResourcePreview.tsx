@@ -19,6 +19,7 @@ import {
     PATTERN_TYPES,
 } from "@/emulator/common/toolbox/patterns";
 import {useEffect, useState} from "react";
+import classNames from "classnames";
 import {decodePict} from "@/pict/pict";
 import {ResourceIcon} from "@/app/resources/ResourceIcon";
 import {ImageWell} from "@/controls/ImageWell";
@@ -31,7 +32,8 @@ export function ResourcePreview({
     previews: ResourcePreviews;
 }) {
     const preview = useResourcePreview(event, previews);
-    if (!preview) {
+    if (preview === null) return null;
+    if (preview === undefined) {
         return <div>Rendering preview…</div>;
     }
     switch (preview.type) {
@@ -53,18 +55,32 @@ export function ResourceThumbnail({
     event: ResourceLoadEvent;
     previews: ResourcePreviews;
 }) {
+    const preview = useResourcePreview(event, previews);
     return (
         <span className="ResourceThumbnail">
-            {hasResourcePreview(event) ? (
-                <ResourceThumbnailContents event={event} previews={previews} />
+            {preview?.type === "image" && preview.images[0] ? (
+                <ResourcePreviewBitmap
+                    image={preview.images[0]}
+                    alt={`${event.type} ${event.resourceId}`}
+                    thumbnail
+                />
             ) : (
-                <ResourceIcon type={event.type} title="No preview available" />
+                <ResourceIcon
+                    type={event.type}
+                    title={
+                        preview === undefined
+                            ? "Rendering preview…"
+                            : preview?.type === "error"
+                              ? preview.message
+                              : "No bitmap preview available"
+                    }
+                />
             )}
         </span>
     );
 }
 
-function ResourceThumbnailContents({
+export function ResourcePreviewMetadata({
     event,
     previews,
 }: {
@@ -72,35 +88,27 @@ function ResourceThumbnailContents({
     previews: ResourcePreviews;
 }) {
     const preview = useResourcePreview(event, previews);
-    if (preview?.type === "image" && preview.images[0]) {
-        return (
-            <ResourcePreviewBitmap
-                image={preview.images[0]}
-                alt={`${event.type} ${event.resourceId}`}
-                maxSize={THUMBNAIL_SIZE}
-                showHotspot={false}
-            />
-        );
-    }
+    if (preview?.type !== "image" || !preview.images.length) return null;
+    const dimensions = [
+        ...new Set(
+            preview.images.map(({width, height}) => `${width}×${height}`)
+        ),
+    ].join(", ");
     return (
-        <ResourceIcon
-            type={event.type}
-            title={
-                !preview
-                    ? "Rendering preview…"
-                    : preview.type === "error"
-                      ? preview.message
-                      : "No bitmap preview available"
-            }
-        />
+        <span className="ResourcePreviewMetadata">
+            {dimensions}
+            {preview.images.length > 1 &&
+                `, ${preview.images.length.toLocaleString()} images`}
+        </span>
     );
 }
 
+/** Return undefined while rendering, or null when the type has no previewer. */
 function useResourcePreview(
     event: ResourceLoadEvent,
     previews: ResourcePreviews
 ) {
-    const preview = previews.generate(event);
+    const preview = hasResourcePreview(event) ? previews.generate(event) : null;
     const [resolved, setResolved] = useState<{
         promise: Promise<ResourcePreviewResult>;
         result: ResourcePreviewResult;
@@ -144,26 +152,32 @@ function ResourcePreviewImages({
 function ResourcePreviewBitmap({
     image,
     alt,
-    maxSize,
-    showHotspot = true,
+    thumbnail = false,
 }: {
     image: ResourcePreviewImage;
     alt: string;
-    maxSize?: number;
-    showHotspot?: boolean;
+    thumbnail?: boolean;
 }) {
-    const scale = maxSize
-        ? Math.min(maxSize / image.width, maxSize / image.height, 1)
+    const scale = thumbnail
+        ? Math.min(
+              THUMBNAIL_SIZE / image.width,
+              THUMBNAIL_SIZE / image.height,
+              1
+          )
         : 1;
     const bitmap = (
-        <span className="ResourcePreviewBitmap-Image">
+        <span
+            className={classNames("ResourcePreviewBitmap-Image", {
+                "ResourcePreviewBitmap-Image-Checkerboard": !thumbnail,
+                "ResourcePreviewBitmap-Image-Downscaled": scale < 1,
+            })}>
             <img
                 src={image.src}
                 width={image.width * scale}
                 height={image.height * scale}
                 alt={alt}
             />
-            {image.hotspot && showHotspot && (
+            {image.hotspot && !thumbnail && (
                 <span
                     className="ResourcePreviewBitmap-Hotspot"
                     style={{
@@ -175,7 +189,7 @@ function ResourcePreviewBitmap({
             )}
         </span>
     );
-    return maxSize ? (
+    return thumbnail ? (
         <span className="ResourcePreviewBitmap">{bitmap}</span>
     ) : (
         <ImageWell className="ResourcePreviewBitmap">{bitmap}</ImageWell>

@@ -10,7 +10,10 @@ import {defaultRangeExtractor, type Range} from "@tanstack/react-virtual";
 import {DrawerHeader} from "@/controls/Drawer";
 import {Input} from "@/controls/Input";
 import {Placard} from "@/controls/Placard";
-import {ResourceThumbnail} from "@/app/resources/ResourcePreview";
+import {
+    ResourceThumbnail,
+    ResourcePreviewMetadata,
+} from "@/app/resources/ResourcePreview";
 import {
     resourceEventRows,
     type ResourceEventRow,
@@ -25,7 +28,7 @@ import {type ResourcePreviews} from "@/emulator/ui/resource-preview";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {useVirtualizedList} from "@/lib/useVirtualizedList";
 import {useSearchFilter} from "@/lib/search";
-import {pluralize} from "@/lib/strings";
+import {formatByteSize, pluralize} from "@/lib/strings";
 import {initializePict} from "@/pict/pict";
 import "@/app/resources/ResourceEventList.css";
 
@@ -213,10 +216,8 @@ function ResourceEvent({
                 {event.name && <span title={event.name}>{event.name}</span>}
             </span>
             <span className="ResourceEvent-Metadata">
-                <span>
-                    {event.data.byteLength.toLocaleString()}{" "}
-                    {pluralize(event.data.byteLength, "byte")}
-                </span>
+                <span>{formatByteSize(event.data.byteLength)}</span>
+                <ResourcePreviewMetadata event={event} previews={previews} />
             </span>
         </button>
     );

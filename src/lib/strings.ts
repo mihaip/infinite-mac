@@ -1,6 +1,18 @@
-/** Choose the singular or regular -s plural for an English count. */
-export function pluralize(count: number, singular: string): string {
-    return count === 1 ? singular : `${singular}s`;
+export function pluralize(
+    count: number,
+    singular: string,
+    plural: string = `${singular}s`
+): string {
+    return count === 1 ? singular : plural;
+}
+
+export function formatByteSize(bytes: number): string {
+    if (bytes > 5120) {
+        return `${(bytes / 1024).toLocaleString(undefined, {
+            maximumFractionDigits: 1,
+        })} KB`;
+    }
+    return `${bytes.toLocaleString()} ${pluralize(bytes, "byte")}`;
 }
 
 export function stringToArrayBuffer(config: string): ArrayBufferLike {

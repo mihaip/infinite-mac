@@ -71,7 +71,14 @@
     margin-top: 20px;
 }
 
-.ResourceDetail-Preview > h3,
+.ResourceDetail-PreviewHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+}
+
+.ResourceDetail-PreviewHeader > h3,
 .ResourceDetail-Hex > h3 {
     font-size: 13px;
     margin: 0 0 8px;

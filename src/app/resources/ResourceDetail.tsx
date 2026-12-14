@@ -3,9 +3,12 @@ import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {DrawerHeader} from "@/controls/Drawer";
 import {ResourceIcon} from "@/app/resources/ResourceIcon";
-import {ResourcePreview} from "@/app/resources/ResourcePreview";
+import {
+    ResourcePreview,
+    ResourcePreviewMetadata,
+} from "@/app/resources/ResourcePreview";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
-import {pluralize} from "@/lib/strings";
+import {formatByteSize} from "@/lib/strings";
 import {
     formatResourceEventProgram,
     formatResourceEventSource,
@@ -55,10 +58,7 @@ export function ResourceDetail({
                     <dt>Program</dt>
                     <dd>{formatResourceEventProgram(event)}</dd>
                     <dt>Size</dt>
-                    <dd>
-                        {event.data.byteLength.toLocaleString()}{" "}
-                        {pluralize(event.data.byteLength, "byte")}
-                    </dd>
+                    <dd>{formatByteSize(event.data.byteLength)}</dd>
                     <dt>Loaded</dt>
                     <dd>
                         <time dateTime={timestamp.toISOString()}>
@@ -70,7 +70,13 @@ export function ResourceDetail({
                     <section
                         className="ResourceDetail-Preview"
                         aria-label="Preview">
-                        <h3>Preview</h3>
+                        <div className="ResourceDetail-PreviewHeader">
+                            <h3>Preview</h3>
+                            <ResourcePreviewMetadata
+                                event={event}
+                                previews={previews}
+                            />
+                        </div>
                         <ResourcePreview event={event} previews={previews} />
                     </section>
                 )}
@@ -85,8 +91,8 @@ export function ResourceDetail({
                     {event.data.byteLength > HEX_PREVIEW_BYTE_LIMIT && (
                         <p>
                             Showing the first{" "}
-                            {HEX_PREVIEW_BYTE_LIMIT.toLocaleString()} of{" "}
-                            {event.data.byteLength.toLocaleString()} bytes.
+                            {formatByteSize(HEX_PREVIEW_BYTE_LIMIT)} of{" "}
+                            {formatByteSize(event.data.byteLength)}.
                         </p>
                     )}
                 </section>
