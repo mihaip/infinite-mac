@@ -210,5 +210,5 @@ function reportedResourceKey(
         // Volume creation dates distinguish same-name disks with identical paths.
         return `file:${file.volume?.creationDate}:${file.path}:${type}:${id}`;
     }
-    return `map:${mapHandle}:${type}:$id}`;
+    return `map:${mapHandle}:${type}:${id}`;
 }
