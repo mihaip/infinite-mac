@@ -178,6 +178,13 @@ export const EMULATOR_PREVIEW_PRESETS = [
         ],
     },
     {
+        id: "macosx",
+        label: "Mac OS X",
+        cases: Object.values(SYSTEM_DISKS_BY_NAME)
+            .filter(disk => disk.family === "macosx")
+            .map(disk => preview(disk.preferredMachine, disk)),
+    },
+    {
         id: "previous",
         label: "NeXT machines",
         cases: [

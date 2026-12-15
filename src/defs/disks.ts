@@ -956,6 +956,7 @@ const dppcExtraMachineFiles = new Map([
 
 export const MAC_OS_X_10_0_PUBLIC_BETA: SystemDiskDef = {
     family: "macosx",
+    preferredRealtime: true,
     displayName: "Mac OS X 10.0",
     displaySubtitle: "Public Beta",
     description:
@@ -1016,6 +1017,7 @@ export const MAC_OS_X_10_0_PUBLIC_BETA: SystemDiskDef = {
 
 export const MAC_OS_X_10_0_4: SystemDiskDef = {
     family: "macosx",
+    preferredRealtime: true,
     displayName: "Mac OS X 10.0",
     description:
         "Successor to classic Mac OS based on NeXTSTEP. Featured the Aqua interface, Quartz graphics system, the Dock, access to the UNIX command line, Mail and other built-in applications.",
@@ -1055,6 +1057,7 @@ export const MAC_OS_X_10_0_4: SystemDiskDef = {
 
 export const MAC_OS_X_10_1_5: SystemDiskDef = {
     family: "macosx",
+    preferredRealtime: true,
     displayName: "Mac OS X 10.1",
     description:
         "Added performance enhancements, CD and DVD burning, DVD playback support, Image Capture and Menu Extras.",
