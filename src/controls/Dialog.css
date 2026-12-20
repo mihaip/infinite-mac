@@ -108,16 +108,12 @@
 
 .Dialog-Description {
     font-size: 12px;
-    color: #666;
+    color: var(--appearance-text-secondary);
     margin: 2px 0 0 22px;
 }
 
 .Dialog-Description .warning {
     color: #c33;
-}
-
-.Dialog.Dialog-NeXT .Dialog-Description {
-    color: #444;
 }
 
 .Dialog label {
@@ -156,10 +152,6 @@
     /* BeOS leaves the parent window visible while an alert is open, but we
     still dim things slightly to make it more visually distinct. */
     background: rgba(0, 0, 0, 0.25);
-}
-
-.Dialog-BeOS .Dialog-Description {
-    color: #444;
 }
 
 .Dialog-BeOS footer {

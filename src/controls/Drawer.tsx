@@ -105,6 +105,7 @@ export function DrawerContents({
             className={classNames(
                 "Drawer-Contents",
                 `Drawer-Contents-${appearance}`,
+                `Appearance-${appearance}`,
                 className
             )}>
             {children}

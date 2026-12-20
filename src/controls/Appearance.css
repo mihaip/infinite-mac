@@ -26,6 +26,18 @@ https://tinkerdifferent.com/resources/collection-of-classic-apple-fonts-for-your
     font-style: normal;
 }
 
+:root,
+.Appearance-Classic,
+.Appearance-Platinum,
+.Appearance-Aqua {
+    --appearance-text-secondary: #555;
+}
+
+.Appearance-NeXT,
+.Appearance-BeOS {
+    --appearance-text-secondary: #444;
+}
+
 .AppearanceSystemFont-Classic {
     font-family: "ChicagoFLF", "Helvetica", "Arial", sans-serif;
     font-weight: normal !important;

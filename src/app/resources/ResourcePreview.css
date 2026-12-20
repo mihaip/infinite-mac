@@ -16,7 +16,7 @@
 }
 
 .ResourcePreviewMetadata {
-    color: #555;
+    color: var(--appearance-text-secondary);
     font-size: 12px;
     line-height: 16px;
 }

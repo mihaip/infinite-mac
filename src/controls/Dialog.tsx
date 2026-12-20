@@ -99,6 +99,7 @@ export function DialogFrame({
             className={classNames(
                 "Dialog",
                 `Dialog-${appearance}`,
+                `Appearance-${appearance}`,
                 {
                     "Dialog-System7": appearanceVariant === "System7",
                 },

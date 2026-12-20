@@ -35,7 +35,7 @@
 
 .EmulatorLogging-Waiting {
     margin: 8px;
-    color: #666;
+    color: var(--appearance-text-secondary);
 }
 
 .EmulatorLogging-List {
@@ -68,7 +68,7 @@
 
 .EmulatorLogMessage-Timestamp {
     flex: none;
-    color: #666;
+    color: var(--appearance-text-secondary);
     white-space: nowrap;
 }
 
@@ -84,7 +84,7 @@
 
 .EmulatorLogMessage:is([data-level="TRACE"], [data-level="DEBUG"])
     .EmulatorLogMessage-Level {
-    color: #666;
+    color: var(--appearance-text-secondary);
 }
 
 .EmulatorLogMessage[data-level="WARN"] .EmulatorLogMessage-Level {

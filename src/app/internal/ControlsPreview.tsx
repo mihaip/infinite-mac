@@ -323,6 +323,9 @@ function AppearancePreview({
                         <Checkbox defaultChecked />
                         Keep a backup
                     </label>
+                    <div className="Dialog-Description">
+                        Preserve the previous version when saving.
+                    </div>
                 </Dialog>
             )}
         </section>
@@ -379,6 +382,13 @@ function ListPreview({appearance}: {appearance: Appearance}) {
                     </tr>
                 ))}
             </tbody>
+            <tfoot>
+                <tr>
+                    <td colSpan={4} className="Mac-Library-Table-Footer">
+                        (...and 12 more)
+                    </td>
+                </tr>
+            </tfoot>
         </table>
     );
 }

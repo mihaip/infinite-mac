@@ -110,7 +110,7 @@
 
 .Mac-Library-Table-Footer {
     text-align: center;
-    opacity: 0.5;
+    color: var(--appearance-text-secondary);
 }
 
 .Mac-Library-Table-Classic .Mac-Library-Table-Footer {
@@ -203,9 +203,9 @@
 
 .Mac-Library-Item-Details-Downloads ol li::marker {
     content: "#" counter(list-item) " ";
-    color: #666;
+    color: var(--appearance-text-secondary);
 }
 
 .Mac-Library-Item-Details-Downloads .size {
-    color: #999;
+    color: var(--appearance-text-secondary);
 }
