@@ -246,3 +246,4 @@ There are some internal pages available to make development easier:
 
 - `/_controls` ([dev](http://localhost:3127/_controls), [prod](https://infinitemac.org/_controls)): previewing of all the custom UI controls in all of the appearance types (Classic, Platinum, Aqua, etc.)
 - `/_emulators` ([dev](http://localhost:3127/_emulators), [prod](https://infinitemac.org/_emulators)) for an N-up boot testing harness. Instances are automatically paused when reaching a saved target image. See [target image workflow](src/app/internal/targets/README.md) for more details.
+- `/_resources` ([dev](http://localhost:3127/_resources), [prod](https://infinitemac.org/_resources)): preview a single resource in the drawer without an emulator. Choose a built-in sample or open a raw resource file.

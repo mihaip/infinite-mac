@@ -1,0 +1,172 @@
+export type ResourcePreviewSample = {
+    id: string;
+    label: string;
+    type: string;
+    resourceId: number;
+    name?: string;
+    data: Uint8Array;
+};
+
+/** Infer metadata from the inspector's `type ID name.data` download format. */
+export async function resourceFromFile(
+    file: File
+): Promise<ResourcePreviewSample> {
+    const match = /^(.{1,4}) (-?\d+)(?: (.*))?\.data$/.exec(file.name);
+    return {
+        id: "custom",
+        label: file.name,
+        type: match?.[1] ?? "",
+        resourceId: match ? Number(match[2]) : 128,
+        name: match?.[3],
+        data: new Uint8Array(await file.arrayBuffer()),
+    };
+}
+
+export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
+    {
+        id: "raw",
+        label: "Raw data (CODE)",
+        type: "CODE",
+        resourceId: 128,
+        name: "Raw resource",
+        data: Uint8Array.from({length: 2051}, (_, index) => index % 256),
+    },
+    {
+        id: "icon",
+        label: "Monochrome icon (ICON)",
+        type: "ICON",
+        resourceId: 128,
+        name: "Circle",
+        data: monochromeBitmap(
+            32,
+            (x, y) => Math.hypot(x - 15.5, y - 15.5) < 12
+        ),
+    },
+    {
+        id: "small-icons",
+        label: "Multiple small icons (SICN)",
+        type: "SICN",
+        resourceId: 128,
+        name: "Shapes",
+        data: Uint8Array.from([
+            ...monochromeBitmap(
+                16,
+                (x, y) => x >= 3 && x < 13 && y >= 3 && y < 13
+            ),
+            ...monochromeBitmap(16, (x, y) => Math.hypot(x - 7.5, y - 7.5) < 6),
+            ...monochromeBitmap(
+                16,
+                (x, y) => Math.abs(x - y) < 2 || Math.abs(15 - x - y) < 2
+            ),
+        ]),
+    },
+    {
+        id: "cursor",
+        label: "Cursor with hotspot (CURS)",
+        type: "CURS",
+        resourceId: 128,
+        name: "Crosshair",
+        data: cursor(),
+    },
+    {
+        id: "patterns",
+        label: "Patterns (PAT#)",
+        type: "PAT#",
+        resourceId: 128,
+        name: "Textures",
+        data: Uint8Array.from([
+            ...words(3),
+            ...words(0xaa55, 0xaa55, 0xaa55, 0xaa55),
+            ...words(0x8822, 0x8822, 0x8822, 0x8822),
+            ...words(0xff00, 0, 0xff00, 0),
+        ]),
+    },
+    {
+        id: "color-icon",
+        label: "Color icon with mask (cicn)",
+        type: "cicn",
+        resourceId: 128,
+        name: "Color tiles",
+        data: colorIcon(),
+    },
+    {
+        id: "picture",
+        label: "Vector picture (PICT)",
+        type: "PICT",
+        resourceId: 128,
+        name: "Shapes",
+        data: Uint8Array.from([
+            ...words(0, 0, 0, 80, 160), // Size and picture frame.
+            0x11,
+            0x01, // Version 1.
+            0x30,
+            ...words(4, 4, 76, 156), // FrameRect.
+            0x51,
+            ...words(20, 60, 60, 100), // PaintOval.
+            0xff, // EndPic.
+        ]),
+    },
+];
+
+function monochromeBitmap(
+    size: number,
+    pixel: (x: number, y: number) => boolean
+): Uint8Array {
+    const rowBytes = size / 8;
+    const data = new Uint8Array(rowBytes * size);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            if (pixel(x, y)) data[y * rowBytes + (x >> 3)] |= 0x80 >> (x % 8);
+        }
+    }
+    return data;
+}
+
+function cursor(): Uint8Array {
+    const image = monochromeBitmap(16, (x, y) => x === 7 || y === 7);
+    const mask = monochromeBitmap(
+        16,
+        (x, y) => Math.abs(x - 7) <= 1 || Math.abs(y - 7) <= 1
+    );
+    return Uint8Array.from([...image, ...mask, ...words(7, 7)]);
+}
+
+function colorIcon(): Uint8Array {
+    const size = 16;
+    const mask = monochromeBitmap(
+        size,
+        (x, y) => Math.hypot(x - 7.5, y - 7.5) < 7
+    );
+    const pixels = Uint8Array.from({length: size * size}, (_, index) => {
+        const x = index % size;
+        const y = Math.floor(index / size);
+        return ((Math.floor(x / 4) + Math.floor(y / 4)) % 3) + 1;
+    });
+    return Uint8Array.from([
+        // PixMap fields.
+        ...words(0, 0), // baseAddr.
+        ...words(0x8000 | size), // rowBytes.
+        ...words(0, 0, size, size), // bounds.
+        ...words(0, 0, 0, 0), // pmVersion, packType, packSize.
+        ...words(72, 0, 72, 0), // hRes, vRes (16.16 fixed point).
+        ...words(0, 8, 1, 8), // pixelType, pixelSize, cmpCount, cmpSize.
+        ...words(0, 0, 0, 0, 0, 0), // planeBytes, pmTable, pmReserved.
+        // Mask and monochrome BitMap headers, then icon-data handle.
+        ...words(0, 0, size / 8, 0, 0, size, size),
+        ...words(0, 0, size / 8, 0, 0, size, size),
+        ...words(0, 0),
+        ...mask,
+        ...mask,
+        // ColorTable header (four entries), then ColorSpecs.
+        ...words(0, 0, 0, 3),
+        ...words(0, 0xffff, 0xffff, 0xffff),
+        ...words(1, 0xffff, 0, 0),
+        ...words(2, 0, 0, 0xffff),
+        ...words(3, 0xffff, 0xffff, 0),
+        ...pixels,
+    ]);
+}
+
+function words(...values: number[]): number[] {
+    return values.flatMap(value => [(value >>> 8) & 0xff, value & 0xff]);
+}

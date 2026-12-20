@@ -26,7 +26,7 @@ export function MacResources({events}: {events: ResourceEventsStore}) {
     );
 }
 
-function ResourceEvents({
+export function ResourceEvents({
     events,
     search,
     onSearchChange,

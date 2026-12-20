@@ -81,6 +81,13 @@ export default function App() {
             </Suspense>
         );
         footer = undefined;
+    } else if (iso().location.pathname === "/_resources") {
+        contents = (
+            <Suspense>
+                <ResourcesPreview />
+            </Suspense>
+        );
+        footer = undefined;
     } else if (iso().location.pathname === "/_emulators") {
         contents = (
             <Suspense>
@@ -125,6 +132,9 @@ const ControlsPreview = React.lazy(
 );
 const EmulatorsPreview = React.lazy(
     () => import("@/app/internal/EmulatorsPreview")
+);
+const ResourcesPreview = React.lazy(
+    () => import("@/app/internal/ResourcesPreview")
 );
 
 // Lazy load to avoid the bundle hit, but prefetch and replace with the

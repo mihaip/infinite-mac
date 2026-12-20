@@ -1,0 +1,107 @@
+.ResourcesPreview {
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    gap: 32px;
+    width: 100%;
+    padding: 24px;
+    color: #eee;
+}
+
+.ResourcesPreview-Controls {
+    flex: 1;
+    min-width: 0;
+    max-width: 360px;
+}
+
+.ResourcesPreview-Controls h1 {
+    margin-top: 0;
+}
+
+.ResourcesPreview-Controls label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 20px 0;
+}
+
+.ResourcesPreview-Controls :is(input, select) {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ResourcesPreview-Controls input[type="text"] {
+    width: 100px;
+}
+
+.ResourcesPreview-FileHint {
+    color: #bbb;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.ResourcesPreview-View {
+    display: flex;
+    gap: 16px;
+    border: 0;
+    padding: 0;
+    margin: 20px 0;
+}
+
+.ResourcesPreview-View legend {
+    padding: 0;
+    margin-bottom: 8px;
+}
+
+.ResourcesPreview-View label {
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+}
+
+.ResourcesPreview-Empty {
+    padding: 12px;
+    color: #000;
+    background: #fff;
+    margin: 0;
+    flex: 1;
+}
+
+.ResourcesPreview-Controls output {
+    display: block;
+    margin-top: 24px;
+}
+
+.ResourcesPreview-Error {
+    color: #ffb4b4;
+}
+
+.ResourcesPreview-Drawer {
+    flex: 1;
+    max-width: 560px;
+    min-width: 0;
+    height: calc(100dvh - 48px);
+}
+
+.ResourcesPreview-Drawer .Drawers-Container {
+    position: static;
+    height: 100%;
+}
+
+.ResourcesPreview-Drawer .Drawer-Contents {
+    width: 100%;
+    height: 100%;
+}
+
+@media (max-width: 700px) {
+    .ResourcesPreview {
+        flex-direction: column;
+    }
+
+    .ResourcesPreview-Drawer {
+        flex: none;
+        width: 100%;
+        height: 80dvh;
+    }
+}
