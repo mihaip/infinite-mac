@@ -1,3 +1,4 @@
+import {useToast} from "@/lib/toast";
 import {
     useCallback,
     useLayoutEffect,
@@ -23,13 +24,7 @@ import noteIcon from "@/Images/Note.png";
 import "@/app/EmulatorLogging.css";
 import classNames from "classnames";
 
-export function EmulatorLogging({
-    log,
-    setToastText,
-}: {
-    log: EmulatorLog;
-    setToastText: ToastSetter;
-}) {
+export function EmulatorLogging({log}: {log: EmulatorLog}) {
     const [wrapLines, setWrapLines] = useState(true);
     const [search, setSearch] = useState("");
     const pauseableLog = useMemo(() => new EmulatorPauseableLog(log), [log]);
@@ -45,7 +40,6 @@ export function EmulatorLogging({
                         onSearchChange={setSearch}
                         wrapLines={wrapLines}
                         onWrapLinesChange={setWrapLines}
-                        setToastText={setToastText}
                     />
                 </DrawerContents>
             )}
@@ -53,22 +47,18 @@ export function EmulatorLogging({
     );
 }
 
-type ToastSetter = (text: string, timeout?: number) => void;
-
 function EmulatorLogOutput({
     log,
     search,
     onSearchChange,
     wrapLines,
     onWrapLinesChange,
-    setToastText,
 }: {
     log: EmulatorPauseableLog;
     search: string;
     onSearchChange: (value: string) => void;
     wrapLines: boolean;
     onWrapLinesChange: (wrapLines: boolean) => void;
-    setToastText: ToastSetter;
 }) {
     const rawMessages = useSyncExternalStore(log.subscribe, log.getSnapshot);
     const messages = useSearchFilter(
@@ -95,7 +85,6 @@ function EmulatorLogOutput({
                 onSearchChange={onSearchChange}
                 onWrapLinesChange={handleWrapLinesChange}
                 wrapLines={wrapLines}
-                setToastText={setToastText}
             />
             <div
                 className={classNames("EmulatorLogging", {
@@ -142,15 +131,14 @@ function EmulatorLogHeader({
     onSearchChange,
     wrapLines,
     onWrapLinesChange,
-    setToastText,
 }: {
     log: EmulatorPauseableLog;
     search: string;
     onSearchChange: (value: string) => void;
     wrapLines: boolean;
     onWrapLinesChange: (value: boolean) => void;
-    setToastText: ToastSetter;
 }) {
+    const showToast = useToast();
     const getText = () =>
         log
             .getSnapshot()
@@ -162,7 +150,7 @@ function EmulatorLogHeader({
     };
     const handleClear = () => {
         log.clear();
-        setToastText("Log cleared.");
+        showToast("Log cleared.");
     };
     const handleDownload = () => {
         const blob = new Blob([getText()], {type: "text/plain;charset=utf-8"});
@@ -170,15 +158,15 @@ function EmulatorLogHeader({
             blob,
             `infinite-mac-debug-log-${new Date().toISOString().replaceAll(":", "-")}.txt`
         );
-        setToastText("Log downloaded.");
+        showToast("Log downloaded.");
     };
     const handleCopy = async () => {
         try {
             await navigator.clipboard.writeText(getText());
-            setToastText("Log copied.");
+            showToast("Log copied.");
         } catch (error) {
             console.warn("Could not copy emulator log", error);
-            setToastText("Could not copy log.");
+            showToast("Could not copy log.");
         }
     };
     const handleMoreAction = (action: string) => {

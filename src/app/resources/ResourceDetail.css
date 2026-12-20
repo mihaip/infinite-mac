@@ -67,24 +67,28 @@
     margin: 20px 0;
 }
 
-.ResourceDetail-Hex {
+.ResourceDetail-Raw {
     margin-top: 20px;
 }
 
-.ResourceDetail-PreviewHeader {
+.ResourceDetail-SectionHeader {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 8px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
 }
 
-.ResourceDetail-PreviewHeader > h3,
-.ResourceDetail-Hex > h3 {
+.ResourceDetail-SectionHeader > h3 {
     font-size: 13px;
-    margin: 0 0 8px;
+    margin: 0;
 }
 
-.ResourceDetail-Hex pre {
+.ResourceDetail-Actions {
+    flex: none;
+}
+
+.ResourceDetail-Raw pre {
     overflow: auto;
     margin: 0;
     padding: 8px;
@@ -93,7 +97,7 @@
     font: 11px/17px monospace;
 }
 
-.ResourceDetail-Hex p {
+.ResourceDetail-Raw p {
     color: #555;
     font-size: 12px;
 }

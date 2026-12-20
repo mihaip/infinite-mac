@@ -3,8 +3,6 @@ import {
     registerResourcePreviewer,
     type ResourcePreviews,
     type ResourcePreviewImage,
-    type ResourcePreviewResult,
-    hasResourcePreview,
 } from "@/emulator/ui/resource-preview";
 import {
     decodeStandardIcons,
@@ -18,11 +16,11 @@ import {
     decodePatterns,
     PATTERN_TYPES,
 } from "@/emulator/common/toolbox/patterns";
-import {useEffect, useState} from "react";
 import classNames from "classnames";
 import {decodePict} from "@/pict/pict";
 import {ResourceIcon} from "@/app/resources/ResourceIcon";
 import {ImageWell} from "@/controls/ImageWell";
+import {useResourcePreview} from "@/app/resources/useResourcePreview";
 
 export function ResourcePreview({
     event,
@@ -101,30 +99,6 @@ export function ResourcePreviewMetadata({
                 `, ${preview.images.length.toLocaleString()} images`}
         </span>
     );
-}
-
-/** Return undefined while rendering, or null when the type has no previewer. */
-function useResourcePreview(
-    event: ResourceLoadEvent,
-    previews: ResourcePreviews
-) {
-    const preview = hasResourcePreview(event) ? previews.generate(event) : null;
-    const [resolved, setResolved] = useState<{
-        promise: Promise<ResourcePreviewResult>;
-        result: ResourcePreviewResult;
-    }>();
-    useEffect(() => {
-        if (!(preview instanceof Promise)) return;
-        let cancelled = false;
-        void preview.then(result => {
-            if (!cancelled) setResolved({promise: preview, result});
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, [preview]);
-    if (!(preview instanceof Promise)) return preview;
-    return resolved?.promise === preview ? resolved.result : undefined;
 }
 
 function ResourcePreviewImages({

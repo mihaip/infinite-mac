@@ -54,6 +54,7 @@ import {
     runDefSupportsSavedHD,
 } from "@/defs/run-def";
 import {useHotkeys} from "@/lib/useHotkeys";
+import {ToastProvider} from "@/lib/toast";
 import {useScreenRecording} from "@/lib/useScreenRecording";
 import {viewTransitionNameForDisk} from "@/lib/view-transitions";
 import {DrawersContainer} from "@/controls/Drawer";
@@ -1222,47 +1223,48 @@ export default function Mac({
         !fullscreen && screenSizeProp !== "embed" && !isKeyboardVisible;
 
     return (
-        <ScreenFrameLayout scale={scale} screenFrame={screenFrame}>
-            {drawersVisible && (
-                <DrawersContainer placement="right">
-                    {emulatorRef.current?.resources && (
-                        <MacResources events={emulatorRef.current.resources} />
-                    )}
-                    {emulatorRef.current?.log && (
-                        <EmulatorLogging
-                            log={emulatorRef.current?.log}
-                            setToastText={setEmulatorToastText}
-                        />
-                    )}
-                </DrawersContainer>
-            )}
-            {drawersVisible && (
-                <DrawersContainer>
-                    {canLoadFloppies && (
-                        <MacCDROMs
-                            onRun={loadCDROM}
-                            machine={machine}
-                            floppies
-                        />
-                    )}
-                    {canLoadCDROMs && (
-                        <MacCDROMs
-                            onRun={loadCDROM}
-                            machine={machine}
-                            family={bootDiskFamily}
-                        />
-                    )}
-                    {includeLibrary && canLoadFiles && (
-                        <MacLibrary
-                            runDef={runDef}
-                            onLoadProgress={handleMacLibraryProgress}
-                            onRun={handleMacLibraryRun}
-                            onRunCDROM={loadCDROM}
-                        />
-                    )}
-                </DrawersContainer>
-            )}
-        </ScreenFrameLayout>
+        <ToastProvider value={setEmulatorToastText}>
+            <ScreenFrameLayout scale={scale} screenFrame={screenFrame}>
+                {drawersVisible && (
+                    <DrawersContainer placement="right">
+                        {emulatorRef.current?.resources && (
+                            <MacResources
+                                events={emulatorRef.current.resources}
+                            />
+                        )}
+                        {emulatorRef.current?.log && (
+                            <EmulatorLogging log={emulatorRef.current?.log} />
+                        )}
+                    </DrawersContainer>
+                )}
+                {drawersVisible && (
+                    <DrawersContainer>
+                        {canLoadFloppies && (
+                            <MacCDROMs
+                                onRun={loadCDROM}
+                                machine={machine}
+                                floppies
+                            />
+                        )}
+                        {canLoadCDROMs && (
+                            <MacCDROMs
+                                onRun={loadCDROM}
+                                machine={machine}
+                                family={bootDiskFamily}
+                            />
+                        )}
+                        {includeLibrary && canLoadFiles && (
+                            <MacLibrary
+                                runDef={runDef}
+                                onLoadProgress={handleMacLibraryProgress}
+                                onRun={handleMacLibraryRun}
+                                onRunCDROM={loadCDROM}
+                            />
+                        )}
+                    </DrawersContainer>
+                )}
+            </ScreenFrameLayout>
+        </ToastProvider>
     );
 }
 
