@@ -1,4 +1,5 @@
-import {useState} from "react";
+import {useRef, useState} from "react";
+import * as varz from "@/lib/varz";
 import {Drawer, DrawerContents} from "@/controls/Drawer";
 import {ResourceEventList} from "@/app/resources/ResourceEventList";
 import {ResourceDetail} from "@/app/resources/ResourceDetail";
@@ -9,6 +10,15 @@ import "@/app/resources/MacResources.css";
 
 export function MacResources({events}: {events: ResourceEventsStore}) {
     const [search, setSearch] = useState("");
+
+    const recordedVarz = useRef(false);
+    const handleExpandedChange = (expanded: boolean) => {
+        if (expanded && !recordedVarz.current) {
+            varz.increment("resources_shown");
+            recordedVarz.current = true;
+        }
+    };
+
     return (
         <Drawer
             title="Resources"
@@ -22,6 +32,7 @@ export function MacResources({events}: {events: ResourceEventsStore}) {
                     />
                 </DrawerContents>
             )}
+            onExpandedChange={handleExpandedChange}
         />
     );
 }

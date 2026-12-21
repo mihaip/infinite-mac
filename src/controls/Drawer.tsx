@@ -4,6 +4,7 @@ import {
     type ReactNode,
     useCallback,
     useContext,
+    useEffect,
     useState,
 } from "react";
 import {appearanceSystemFont, useAppearance} from "@/controls/Appearance";
@@ -43,12 +44,14 @@ export function Drawer({
     titleIconUrl,
     titleIconSmoothScale,
     contents,
+    onExpandedChange,
 }: {
     title: string;
     titleClassName?: string;
     titleIconUrl: string;
     titleIconSmoothScale?: boolean;
     contents: (collapse: () => void) => ReactNode;
+    onExpandedChange?: (expanded: boolean) => void;
 }) {
     const {anyDrawerExpanded, setAnyDrawerExpanded} = useContext(
         DrawerContainerContext
@@ -62,6 +65,7 @@ export function Drawer({
         setExpanded(false);
         setAnyDrawerExpanded(false);
     }, [setAnyDrawerExpanded]);
+    useEffect(() => onExpandedChange?.(expanded), [onExpandedChange, expanded]);
 
     const appearance = useAppearance();
     const className = classNames("Drawer", `Drawer-${appearance}`, {
