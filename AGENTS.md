@@ -30,9 +30,13 @@ Infinite Mac is a web-based multi-emulator platform for running classic Macintos
 
 ### React and UI
 
+- Keep main components focused on composition. Extract cohesive rendering into helper components and state, effects, and interactions into focused hooks. Keep single-use helpers local to the file.
 - Subscribe to changing state at the narrowest consumer. Frequent updates should rerender only the components that display them. Use external stores and focused subscription hooks where appropriate.
 - Fix shared behavior in the component or state owner responsible for it. Keep supported configurations consistent instead of adding consumer-specific workarounds.
 - Make independently useful components self-contained. Give them their own class names and scoped styles, and keep their behavior independent of incidental parent structure.
+- Let root views establish shared appearance classes. Descendants should inherit appearance variables and use those variables for shared color roles.
+- Reuse existing themed controls. When composing adjacent controls, give shared frames and dividers a single owner to avoid doubled borders.
+- Keep `ControlsPreview` focused on basic UI primitives. Demonstrate complex components and feature views in their dedicated testbeds.
 
 ## Style guide
 
