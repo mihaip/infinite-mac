@@ -1,6 +1,7 @@
 import {useToast} from "@/lib/toast";
 import {Button} from "@/controls/Button";
 import {Select} from "@/controls/Select";
+import {HexView} from "@/controls/HexView";
 import {saveAs} from "file-saver";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
@@ -22,7 +23,6 @@ import {
     type ResourcePreviews,
 } from "@/emulator/ui/resource-preview";
 import "@/app/resources/ResourceDetail.css";
-import "@/controls/Input.css";
 
 export function ResourceDetail({
     event,
@@ -87,18 +87,7 @@ export function ResourceDetail({
                         <h3>Raw</h3>
                         <ResourceRawActions event={event} />
                     </div>
-                    <pre
-                        className={classNames("Input", `Input-${appearance}`)}
-                        tabIndex={0}>
-                        {hexSnippet(event.data)}
-                    </pre>
-                    {event.data.byteLength > HEX_PREVIEW_BYTE_LIMIT && (
-                        <p>
-                            Showing the first{" "}
-                            {formatByteSize(HEX_PREVIEW_BYTE_LIMIT)} of{" "}
-                            {formatByteSize(event.data.byteLength)}.
-                        </p>
-                    )}
+                    <HexView data={event.data} />
                 </section>
             </div>
         </div>
@@ -208,28 +197,3 @@ function resourceFileName(event: ResourceLoadEvent): string {
     const name = `${event.type.trimEnd()} ${event.resourceId}${event.name ? ` ${event.name}` : ""}`;
     return name.replaceAll(/[\\/:]/g, "-");
 }
-
-function hexSnippet(data: Uint8Array): string {
-    const lines: string[] = [];
-    const length = Math.min(data.byteLength, HEX_PREVIEW_BYTE_LIMIT);
-    for (let offset = 0; offset < length; offset += HEX_BYTES_PER_LINE) {
-        const bytes = data.subarray(
-            offset,
-            Math.min(offset + HEX_BYTES_PER_LINE, length)
-        );
-        const hex = Array.from(
-            bytes,
-            (byte, i) => byte.toString(16).padStart(2, "0") + (i % 2 ? " " : "")
-        ).join("");
-        const ascii = Array.from(bytes, byte =>
-            byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : "."
-        ).join("");
-        lines.push(
-            `${offset.toString(16).padStart(6, "0")}  ${hex.padEnd(Math.ceil(HEX_BYTES_PER_LINE * 2.5))} ${ascii}`
-        );
-    }
-    return lines.join("\n");
-}
-
-const HEX_PREVIEW_BYTE_LIMIT = 1024;
-const HEX_BYTES_PER_LINE = 20;

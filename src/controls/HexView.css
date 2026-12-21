@@ -1,0 +1,129 @@
+.HexView.Input {
+    display: flex;
+    flex-direction: column;
+    min-height: 180px;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+    border-style: solid;
+    /* We reuse the input assets, but avoid the 2 of padding baked into its
+    border image */
+    border-width: 2px;
+    border-image-width: 2px;
+    border-image-slice: 2 fill;
+    font: 12px/var(--hex-row-height) monospace;
+}
+
+.HexView.Input-Classic {
+    border-width: 1px;
+    border-image-width: 1px;
+    border-image-slice: 1 fill;
+}
+
+.HexView-Scroller {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    user-select: none;
+    outline: none;
+    background: #fff;
+}
+
+.HexView-Rows {
+    position: relative;
+    min-width: calc(8ch + var(--hex-columns) + var(--ascii-columns) + 32px);
+}
+
+.HexView-Row {
+    position: absolute;
+    display: grid;
+    grid-template-columns: 8ch var(--hex-columns) var(--ascii-columns);
+    column-gap: 12px;
+    height: var(--hex-row-height);
+    width: 100%;
+    white-space: pre;
+    background: #fff;
+}
+
+.HexView-Row-Alternate {
+    background: #f3f3f3;
+}
+
+.HexView-Offset {
+    padding: 0 1ch;
+    color: var(--appearance-text-secondary);
+    background: #ddd;
+    border-right: 1px solid #bbb;
+    text-align: right;
+}
+
+.HexView-Classic .HexView-Offset {
+    background: #fff;
+}
+
+.HexView-Hex,
+.HexView-Ascii {
+    cursor: text;
+}
+
+.HexView-Ascii {
+    position: relative;
+}
+
+.HexView-Ascii::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid #ccc;
+}
+
+.HexView ::highlight(hex-view-primary) {
+    color: #fff;
+    background-color: #000;
+}
+
+.HexView-Platinum ::highlight(hex-view-primary) {
+    background-color: #6666c5;
+}
+
+.HexView ::highlight(hex-view-linked),
+.HexView:not(:focus-within) ::highlight(hex-view-primary) {
+    color: #000;
+    background-color: #d5d5d5;
+}
+
+.HexView-Status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex: none;
+    border-width: 1px 0 0;
+    font:
+        11px/16px system-ui,
+        sans-serif;
+    padding: 4px 8px;
+    user-select: text;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.HexView-Selection {
+    flex: none;
+}
+
+.HexView-Decoded {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+    color: var(--appearance-text-secondary);
+}
+
+.HexView-Empty {
+    margin: 8px;
+    color: var(--appearance-text-secondary);
+}

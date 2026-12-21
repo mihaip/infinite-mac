@@ -34,6 +34,8 @@
 }
 
 .ResourceDetail-Contents {
+    display: flex;
+    flex-direction: column;
     overflow: auto;
     overscroll-behavior: contain;
     flex: 1;
@@ -42,6 +44,7 @@
 }
 
 .ResourceDetail-Metadata {
+    flex: none;
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 4px 12px;
@@ -64,11 +67,20 @@
 }
 
 .ResourceDetail-Preview {
-    margin: 20px 0;
+    flex: none;
+    margin: 20px 0 0;
 }
 
 .ResourceDetail-Raw {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 260px;
+    min-height: 0;
     margin-top: 20px;
+}
+
+.ResourceDetail-Raw .HexView {
+    flex: 1;
 }
 
 .ResourceDetail-SectionHeader {
@@ -86,18 +98,4 @@
 
 .ResourceDetail-Actions {
     flex: none;
-}
-
-.ResourceDetail-Raw pre {
-    overflow: auto;
-    margin: 0;
-    padding: 8px;
-    background: #fff;
-    border-style: solid;
-    font: 11px/17px monospace;
-}
-
-.ResourceDetail-Raw p {
-    color: #555;
-    font-size: 12px;
 }
