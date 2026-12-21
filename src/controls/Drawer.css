@@ -338,6 +338,13 @@
     border-radius: 4px 0 0 4px;
 }
 
+.Drawers-Container-Right .Drawer-Contents-Platinum {
+    border-image: url("@/Images/PlatinumDrawerFrame-Right.png");
+    border-image-width: 4px 0 5px 6px;
+    border-image-slice: 4 0 5 6 fill;
+    border-width: 4px 0 5px 6px;
+}
+
 .Drawers-Container-Right .Drawer-Platinum .Drawer-Title {
     left: 0;
 }
