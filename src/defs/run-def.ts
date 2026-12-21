@@ -19,7 +19,10 @@ import {
     type SystemDiskDef,
 } from "@/defs/disks";
 import {type EmulatorConfigFlags} from "@/emulator/common/common";
-import {emulatorHasOptionalBlueSCSI} from "@/emulator/common/emulators";
+import {
+    emulatorHasOptionalBlueSCSI,
+    emulatorSupportsResEdit,
+} from "@/emulator/common/emulators";
 import {
     type EmulatorSettings,
     DEFAULT_EMULATOR_SETTINGS,
@@ -141,6 +144,22 @@ export function runDefSupportedScreenSizes(
     runDef: RunDef
 ): MachineScreenSize[] | undefined {
     return machineSupportedScreenSizes(runDef.machine, runDef.disks[0]?.family);
+}
+
+export function runDefSupportsResEdit(runDef: RunDef): boolean {
+    if (!emulatorSupportsResEdit(runDef.machine.emulatorType)) {
+        return false;
+    }
+
+    if (
+        ["aux", "macosx", "next", "beos"].includes(
+            runDef.disks[0]?.family ?? "classic"
+        )
+    ) {
+        return false;
+    }
+
+    return true;
 }
 
 export function runDefDisks(

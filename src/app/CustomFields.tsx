@@ -24,7 +24,6 @@ import {
     emulatorHasOptionalBlueSCSI,
     emulatorSupportsDebugLog,
     emulatorSupportsAppleTalk,
-    emulatorSupportsResEdit,
 } from "@/emulator/common/emulators";
 import {
     type MachineDef,
@@ -39,6 +38,7 @@ import {
     type ScreenSize,
     runDefSupportsInfiniteHD,
     runDefSupportedScreenSizes,
+    runDefSupportsResEdit,
 } from "@/defs/run-def";
 import allowedCDROMDomains from "@/defs/cdrom-sites.json";
 import {isResEditModeLaunched} from "@/flags";
@@ -93,7 +93,7 @@ export function CustomFields({
     );
     const resEditSupported =
         allowResEdit &&
-        emulatorSupportsResEdit(runDef.machine.emulatorType) &&
+        runDefSupportsResEdit(runDef) &&
         isResEditModeLaunched();
     const blueSCSISupported = emulatorHasOptionalBlueSCSI(
         runDef.machine.emulatorType
