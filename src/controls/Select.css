@@ -63,10 +63,14 @@
 }
 
 .Select.Select-Platinum.NoLabel {
-    /* Skip the separator between the label and the arrows. */
+    border-image-source: url("@/Images/PlatinumSelect-NoLabel.png");
     border-image-slice: 3 20 3 3 fill;
     border-image-width: 3px 20px 3px 3px;
     border-right-width: 20px;
+}
+
+.Select.Select-Platinum.NoLabel:is(:active, .Control-Active) {
+    border-image-source: url("@/Images/PlatinumSelect-NoLabelActive.png");
 }
 
 .Select.Select-Aqua {
