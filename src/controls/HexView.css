@@ -4,20 +4,7 @@
     min-height: 180px;
     min-width: 0;
     overflow: hidden;
-    padding: 0;
-    border-style: solid;
-    /* We reuse the input assets, but avoid the 2 of padding baked into its
-    border image */
-    border-width: 2px;
-    border-image-width: 2px;
-    border-image-slice: 2 fill;
     font: 12px/var(--hex-row-height) monospace;
-}
-
-.HexView.Input-Classic {
-    border-width: 1px;
-    border-image-width: 1px;
-    border-image-slice: 1 fill;
 }
 
 .HexView-Scroller {
@@ -32,7 +19,14 @@
 
 .HexView-Rows {
     position: relative;
+    min-height: 100%;
     min-width: calc(8ch + var(--hex-columns) + var(--ascii-columns) + 32px);
+}
+
+.HexView-Gutter {
+    position: absolute;
+    top: 0;
+    bottom: 0;
 }
 
 .HexView-Row {
@@ -48,18 +42,6 @@
 
 .HexView-Row-Alternate {
     background: #f3f3f3;
-}
-
-.HexView-Offset {
-    padding: 0 1ch;
-    color: var(--appearance-text-secondary);
-    background: #ddd;
-    border-right: 1px solid #bbb;
-    text-align: right;
-}
-
-.HexView-Classic .HexView-Offset {
-    background: #fff;
 }
 
 .HexView-Hex,

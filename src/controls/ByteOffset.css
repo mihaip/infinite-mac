@@ -1,0 +1,16 @@
+.ByteOffset {
+    box-sizing: border-box;
+    width: 8ch;
+    padding-right: 1ch;
+    white-space: nowrap;
+    color: var(--appearance-text-secondary);
+    background: #ddd;
+    border-right: 1px solid #bbb;
+    text-align: right;
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.ByteOffset.ByteOffset-Classic {
+    background: #fff;
+}

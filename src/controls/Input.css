@@ -10,6 +10,21 @@
     font-family: "Helvetica", "Arial", sans-serif;
 }
 
+.Input-Flush {
+    padding: 0;
+    border-style: solid;
+    /* Omit the two pixels of padding baked into the input border. */
+    border-width: 2px;
+    border-image-width: 2px;
+    border-image-slice: 2 fill;
+}
+
+.Input-Flush.Input-Classic {
+    border-width: 1px;
+    border-image-width: 1px;
+    border-image-slice: 1 fill;
+}
+
 .Input[type="number"] {
     -moz-appearance: textfield;
 }

@@ -15,6 +15,7 @@ import {
 } from "@tanstack/react-virtual";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
+import {ByteOffset} from "@/controls/ByteOffset";
 import {Placard} from "@/controls/Placard";
 import {pluralize} from "@/lib/strings";
 import "@/controls/Input.css";
@@ -50,6 +51,7 @@ export function HexView({data}: {data: Uint8Array}) {
                 "HexView",
                 `HexView-${appearance}`,
                 "Input",
+                "Input-Flush",
                 `Input-${appearance}`
             )}
             style={
@@ -68,6 +70,8 @@ export function HexView({data}: {data: Uint8Array}) {
                     <div
                         className="HexView-Rows"
                         style={{height: scrollHeight}}>
+                        {/* Extend the gutter background for the full height */}
+                        <ByteOffset className="HexView-Gutter" />
                         {rows.map(row => (
                             <HexViewRow
                                 key={row.key}
@@ -106,9 +110,7 @@ function HexViewRow({
                 "HexView-Row-Alternate": row.index % 2 === 1,
             })}
             style={{top: row.start + scrollAdjustment}}>
-            <span className="HexView-Offset">
-                {offset.toString(16).toUpperCase().padStart(6, "0")}
-            </span>
+            <ByteOffset offset={offset} />
             <span
                 className="HexView-Hex"
                 data-column="hex"
