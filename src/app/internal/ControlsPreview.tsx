@@ -18,6 +18,7 @@ import {
     DrawerLoading,
     DrawersContainer,
 } from "@/controls/Drawer";
+import {DisclosureTriangle} from "@/controls/DisclosureTriangle";
 import {Group} from "@/controls/Group";
 import {Input} from "@/controls/Input";
 import {ImageWell} from "@/controls/ImageWell";
@@ -134,6 +135,28 @@ function AppearancePreview({
                 </Group>
                 <Group label="Placards">
                     <Placard>12 items · 682 MB available</Placard>
+                </Group>
+                <Group label="Disclosure triangles">
+                    <DisclosureTriangle summary="Collapsed">
+                        <p>Hidden until expanded.</p>
+                    </DisclosureTriangle>
+                    <DisclosureTriangle
+                        summary="Pressed"
+                        className="Control-Active">
+                        <p>Hidden until expanded.</p>
+                    </DisclosureTriangle>
+                    <DisclosureTriangle summary="Expanded" open>
+                        <p>Visible content.</p>
+                        <DisclosureTriangle summary="Nested disclosure">
+                            <p>Nested content.</p>
+                        </DisclosureTriangle>
+                    </DisclosureTriangle>
+                    <DisclosureTriangle
+                        summary="Pressed expanded"
+                        className="Control-Active"
+                        open>
+                        <p>Visible content.</p>
+                    </DisclosureTriangle>
                 </Group>
                 <Group label="Image wells">
                     <ImageWell>

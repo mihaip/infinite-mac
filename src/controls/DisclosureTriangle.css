@@ -1,0 +1,91 @@
+.DisclosureTriangle-Summary {
+    position: relative;
+    list-style: none;
+    cursor: pointer;
+    padding-left: var(--disclosure-summary-padding, 20px);
+}
+
+.DisclosureTriangle-Summary::-webkit-details-marker {
+    display: none;
+}
+
+.DisclosureTriangle-Summary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--disclosure-triangle-offset, 0px);
+    width: 20px;
+    height: 20px;
+    background: var(--disclosure-image) center / var(--disclosure-image-size)
+        no-repeat;
+    image-rendering: pixelated;
+}
+
+.DisclosureTriangle[open] > .DisclosureTriangle-Summary::after {
+    background-image: var(--disclosure-image-open);
+}
+
+.DisclosureTriangle > .DisclosureTriangle-Summary:active::after,
+.DisclosureTriangle.Control-Active > .DisclosureTriangle-Summary::after {
+    background-image: var(--disclosure-image-active);
+}
+
+.DisclosureTriangle[open] > .DisclosureTriangle-Summary:active::after,
+.DisclosureTriangle[open].Control-Active > .DisclosureTriangle-Summary::after {
+    background-image: var(--disclosure-image-open-active);
+}
+
+/* Classic uses Finder's ics# 3060/3061 from System 7.5.5. System 7 uses
+   the matching ics8 resources. Pressed states fill the opaque pixels black. */
+.DisclosureTriangle-Classic {
+    --disclosure-image: url("@/Images/ClassicDisclosureTriangle.png");
+    --disclosure-image-open: url("@/Images/ClassicDisclosureTriangle-Open.png");
+    --disclosure-image-active: url("@/Images/ClassicDisclosureTriangle-Active.png");
+    --disclosure-image-open-active: url("@/Images/ClassicDisclosureTriangle-OpenActive.png");
+    --disclosure-image-size: 16px;
+}
+
+.DisclosureTriangle-System7 {
+    --disclosure-image: url("@/Images/System7DisclosureTriangle.png");
+    --disclosure-image-open: url("@/Images/System7DisclosureTriangle-Open.png");
+}
+
+/* Embedded 12x12 bitmaps and masks from Appearance Extension 1.0 CDEF 4
+   (Mac OS 8.0), frames 0/2 (normal) and 3/5 (pressed). */
+.DisclosureTriangle-Platinum {
+    --disclosure-image: url("@/Images/PlatinumDisclosureTriangle.png");
+    --disclosure-image-open: url("@/Images/PlatinumDisclosureTriangle-Open.png");
+    --disclosure-image-active: url("@/Images/PlatinumDisclosureTriangle-Active.png");
+    --disclosure-image-open-active: url("@/Images/PlatinumDisclosureTriangle-OpenActive.png");
+    --disclosure-image-size: 12px;
+}
+
+/* Mac OS X 10.0 Extras.rsrc, pxm# 340 "Disclosure", frames 0/4 (normal)
+   and 1/5 (pressed) */
+.DisclosureTriangle-Aqua {
+    --disclosure-image: url("@/Images/AquaDisclosureTriangle.png");
+    --disclosure-image-open: url("@/Images/AquaDisclosureTriangle-Open.png");
+    --disclosure-image-active: url("@/Images/AquaDisclosureTriangle-Active.png");
+    --disclosure-image-open-active: url("@/Images/AquaDisclosureTriangle-OpenActive.png");
+    --disclosure-image-size: 13px;
+}
+
+/* Grayscale representations of NeXTSTEP 3.3 InterfaceBuilder.app's
+   ccCollapsed.tiff and ccExpanded.tiff */
+.DisclosureTriangle-NeXT {
+    --disclosure-image: url("@/Images/NeXTDisclosureTriangle.png");
+    --disclosure-image-open: url("@/Images/NeXTDisclosureTriangle-Open.png");
+    --disclosure-image-active: var(--disclosure-image-open);
+    --disclosure-image-open-active: var(--disclosure-image);
+    --disclosure-image-size: 9px;
+}
+
+/* BeOS R4.5 libbe.so BOutlineListView::DrawLatch (code offset 0x491EC),
+   rasterized from its six line segments and original color constants. */
+.DisclosureTriangle-BeOS {
+    --disclosure-image: url("@/Images/BeOSDisclosureTriangle.png");
+    --disclosure-image-open: url("@/Images/BeOSDisclosureTriangle-Open.png");
+    --disclosure-image-active: url("@/Images/BeOSDisclosureTriangle-Active.png");
+    --disclosure-image-open-active: url("@/Images/BeOSDisclosureTriangle-OpenActive.png");
+    --disclosure-image-size: 11px;
+}
