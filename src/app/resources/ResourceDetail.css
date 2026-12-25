@@ -15,7 +15,7 @@
     background: #eee;
 }
 
-.ResourceDetail-Header.Drawer-Header {
+.ResourceDetail .ResourceDetail-Header {
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -24,8 +24,20 @@
 }
 
 .ResourceDetail-Heading {
+    flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.ResourceDetail-Type {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 40%;
+    text-align: right;
+    overflow-wrap: anywhere;
+    color: var(--appearance-text-secondary);
 }
 
 .ResourceDetail-Heading h2 {

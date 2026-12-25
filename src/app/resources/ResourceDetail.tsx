@@ -8,6 +8,7 @@ import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {DrawerHeader} from "@/controls/Drawer";
 import {ResourceIcon} from "@/app/resources/ResourceIcon";
+import {RESOURCE_TYPE_DESCRIPTIONS} from "@/app/resources/type-descriptions";
 import {ResourceStructure} from "@/app/resources/ResourceStructure";
 import {resourceStructure} from "@/emulator/ui/resource-structure";
 import {
@@ -40,6 +41,7 @@ export function ResourceDetail({
     const hexView = useRef<HexViewHandle>(null);
     const timestamp = new Date(event.timestamp);
     const structure = useMemo(() => resourceStructure(event), [event]);
+    const typeDescription = RESOURCE_TYPE_DESCRIPTIONS[event.type];
     return (
         <div
             className={classNames(
@@ -48,12 +50,15 @@ export function ResourceDetail({
             )}>
             <DrawerHeader className="ResourceDetail-Header">
                 <Button onClick={onBack}>‹ Back</Button>
-                <ResourceIcon type={event.type} />
                 <div className="ResourceDetail-Heading">
                     <h2>
                         {event.type} {event.resourceId}
                     </h2>
                     {event.name && <div>{event.name}</div>}
+                </div>
+                <div className="ResourceDetail-Type">
+                    {typeDescription && <span>{typeDescription}</span>}
+                    <ResourceIcon type={event.type} />
                 </div>
             </DrawerHeader>
             <div className="ResourceDetail-Contents" role="region" tabIndex={0}>

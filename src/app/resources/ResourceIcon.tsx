@@ -1,9 +1,10 @@
 import typeIconIndex from "@/Images/ResEdit/types.json";
+import {RESOURCE_TYPE_DESCRIPTIONS} from "@/app/resources/type-descriptions";
 import "@/app/resources/ResourceIcon.css";
 
 export function ResourceIcon({
     type,
-    title = `${type} resource`,
+    title = RESOURCE_TYPE_DESCRIPTIONS[type],
 }: {
     type: string;
     title?: string;

@@ -70,7 +70,7 @@ export function ResourceThumbnail({
                             ? "Rendering preview…"
                             : preview?.type === "error"
                               ? preview.message
-                              : "No bitmap preview available"
+                              : undefined
                     }
                 />
             )}
