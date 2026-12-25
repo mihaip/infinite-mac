@@ -4,6 +4,7 @@ import {
 } from "@/emulator/common/resource-events";
 import {parseSearchQuery} from "@/lib/search";
 import {isIconResource} from "@/emulator/common/toolbox/icons";
+import {hasResourceStructure} from "@/emulator/ui/resource-structure";
 import {
     hasResourcePreview,
     ResourcePreviews,
@@ -154,7 +155,9 @@ export function createResourceEventSearchPredicate(
                     );
                 case "has":
                     return (
-                        term.value === "preview" && hasResourcePreview(event)
+                        term.value === "preview" &&
+                        (hasResourcePreview(event) ||
+                            hasResourceStructure(event))
                     );
                 case "is":
                     return (

@@ -1,12 +1,15 @@
+import {useMemo, useRef, type ReactNode} from "react";
 import {useToast} from "@/lib/toast";
 import {Button} from "@/controls/Button";
 import {Select} from "@/controls/Select";
-import {HexView} from "@/controls/HexView";
+import {HexView, type HexViewHandle} from "@/controls/HexView";
 import {saveAs} from "file-saver";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {DrawerHeader} from "@/controls/Drawer";
 import {ResourceIcon} from "@/app/resources/ResourceIcon";
+import {ResourceStructure} from "@/app/resources/ResourceStructure";
+import {resourceStructure} from "@/emulator/ui/resource-structure";
 import {
     ResourcePreview,
     ResourcePreviewMetadata,
@@ -34,7 +37,9 @@ export function ResourceDetail({
     onBack: () => void;
 }) {
     const appearance = useAppearance();
+    const hexView = useRef<HexViewHandle>(null);
     const timestamp = new Date(event.timestamp);
+    const structure = useMemo(() => resourceStructure(event), [event]);
     return (
         <div
             className={classNames(
@@ -67,30 +72,65 @@ export function ResourceDetail({
                     </dd>
                 </dl>
                 {hasResourcePreview(event) && (
-                    <section className="ResourceDetail-Preview">
-                        <div className="ResourceDetail-SectionHeader">
-                            <h3>Preview</h3>
-                            <ResourcePreviewMetadata
-                                event={event}
-                                previews={previews}
-                            />
-                            <ResourcePreviewActions
-                                event={event}
-                                previews={previews}
-                            />
-                        </div>
+                    <ResourceDetailSection
+                        title="Preview"
+                        action={
+                            <>
+                                <ResourcePreviewMetadata
+                                    event={event}
+                                    previews={previews}
+                                />
+                                <ResourcePreviewActions
+                                    event={event}
+                                    previews={previews}
+                                />
+                            </>
+                        }>
                         <ResourcePreview event={event} previews={previews} />
-                    </section>
+                    </ResourceDetailSection>
                 )}
-                <section className="ResourceDetail-Raw">
-                    <div className="ResourceDetail-SectionHeader">
-                        <h3>Raw</h3>
-                        <ResourceRawActions event={event} />
-                    </div>
-                    <HexView data={event.data} />
-                </section>
+                {structure && (
+                    <ResourceDetailSection
+                        title="Structure"
+                        className="ResourceDetail-Structure">
+                        <ResourceStructure
+                            {...structure}
+                            onSelect={(offset, length) =>
+                                hexView.current!.selectBytes(offset, length)
+                            }
+                        />
+                    </ResourceDetailSection>
+                )}
+                <ResourceDetailSection
+                    title="Raw"
+                    className="ResourceDetail-Raw"
+                    action={<ResourceRawActions event={event} />}>
+                    <HexView ref={hexView} data={event.data} />
+                </ResourceDetailSection>
             </div>
         </div>
+    );
+}
+
+function ResourceDetailSection({
+    title,
+    action,
+    className,
+    children,
+}: {
+    title: string;
+    action?: ReactNode;
+    className?: string;
+    children: ReactNode;
+}) {
+    return (
+        <section className={className}>
+            <div className="ResourceDetail-SectionHeader">
+                <h3>{title}</h3>
+                {action}
+            </div>
+            {children}
+        </section>
     );
 }
 

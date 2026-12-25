@@ -17,6 +17,10 @@ export class BinaryReader {
         return type.read(this);
     }
 
+    get position(): number {
+        return this.#position;
+    }
+
     /**
      * Fork a cursor at an offset relative to the start of this reader's data.
      */
@@ -63,6 +67,7 @@ export class BinaryReader {
 
 export type BinaryType<T> = {
     byteLength: number;
+    readonly fields?: readonly (readonly [string, BinaryType<unknown>])[];
     read(reader: BinaryReader): T;
 };
 
@@ -79,6 +84,7 @@ export function struct<
 ): BinaryType<{[Key in keyof Fields]: BinaryValueOf<Fields[Key]>}> {
     const entries = Object.entries(fields);
     return {
+        fields: entries,
         byteLength: entries.reduce(
             (size, [, field]) => size + field.byteLength,
             0

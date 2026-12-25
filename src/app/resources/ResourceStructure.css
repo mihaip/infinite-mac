@@ -1,0 +1,66 @@
+.ResourceStructure {
+    min-height: 0;
+    overflow: auto;
+    font: inherit;
+    line-height: 20px;
+}
+
+.ResourceStructure-Field {
+    display: grid;
+    grid-template-columns: max-content 40% minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+    padding: 0 8px 0 0;
+    border: 0;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.ResourceStructure-Field strong {
+    padding-left: calc(12px + var(--indent));
+}
+
+.ResourceStructure-Value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ResourceStructure-Color {
+    flex: none;
+    width: 24px;
+    height: 14px;
+    border: 1px solid #000;
+}
+
+.ResourceStructure-Field:enabled {
+    cursor: pointer;
+}
+
+.ResourceStructure-Field:enabled:hover {
+    background: #f3f3f3;
+}
+
+.ResourceStructure-Field:enabled:active {
+    background: #ddd;
+}
+
+.ResourceStructure-Disclosure {
+    --disclosure-summary-padding: 0px;
+    --disclosure-triangle-offset: calc(8ch + var(--indent));
+}
+
+.ResourceStructure-Disclosure > .DisclosureTriangle-Summary::after {
+    /* Measure the gutter's 8ch using the same font as ByteOffset. */
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.ResourceStructure-Warning {
+    padding: 4px 8px;
+}

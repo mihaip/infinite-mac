@@ -66,17 +66,26 @@
     overflow-wrap: anywhere;
 }
 
-.ResourceDetail-Preview {
+.ResourceDetail-Contents > section {
     flex: none;
-    margin: 20px 0 0;
+    margin-top: 20px;
 }
 
-.ResourceDetail-Raw {
+.ResourceDetail-Contents > .ResourceDetail-Structure,
+.ResourceDetail-Contents > .ResourceDetail-Raw {
     display: flex;
     flex-direction: column;
-    flex: 1 0 260px;
+    flex: 1 1 0;
     min-height: 0;
-    margin-top: 20px;
+}
+
+.ResourceDetail-Contents > .ResourceDetail-Structure {
+    min-height: 64px;
+    max-height: max-content;
+}
+
+.ResourceDetail-Contents > .ResourceDetail-Raw {
+    min-height: 260px;
 }
 
 .ResourceDetail-Raw .HexView {
@@ -84,6 +93,7 @@
 }
 
 .ResourceDetail-SectionHeader {
+    flex: none;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

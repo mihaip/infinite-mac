@@ -8,7 +8,8 @@ import {
 } from "@/lib/binary";
 
 // Serialized QuickDraw layouts; pointer/handle slots are read as raw numbers.
-// https://dev.os9.ca/techpubs/mac/QuickDraw/QuickDraw-266.html
+// Sources: Apple's MPW Interfaces/CIncludes/Types.h (Point, Rect) and
+// Quickdraw.h (BitMap, PixMap, RGBColor, ColorTable, ColorSpec).
 export const Point = struct({y: i16, x: i16});
 export const Rect = struct({top: i16, left: i16, bottom: i16, right: i16});
 export const BitMap = struct({baseAddr: u32, rowBytes: u16, bounds: Rect});
@@ -30,6 +31,11 @@ export const PixMap = struct({
     pmReserved: u32,
 });
 export const RGBColor = struct({red: u16, green: u16, blue: u16});
+export const ColorTableHeader = struct({
+    ctSeed: u32,
+    ctFlags: u16,
+    ctSize: i16,
+});
 export const ColorSpec = struct({value: u16, rgb: RGBColor});
 
 /**
@@ -56,8 +62,6 @@ export function bitmapDataSize(bitmap: BinaryValueOf<typeof BitMap>): number {
 export function bitmapRowBytes(bitmap: BinaryValueOf<typeof BitMap>): number {
     return bitmap.rowBytes & ROW_BYTES_MASK;
 }
-
-const ColorTableHeader = struct({ctSeed: u32, ctFlags: u16, ctSize: i16});
 
 const DEVICE_COLOR_TABLE = 0x8000;
 const ROW_BYTES_MASK = 0x3fff;

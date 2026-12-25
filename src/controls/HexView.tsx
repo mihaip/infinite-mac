@@ -1,9 +1,12 @@
 import {
+    forwardRef,
+    useImperativeHandle,
     useLayoutEffect,
     useRef,
     useState,
     type ClipboardEvent,
     type CSSProperties,
+    type ForwardedRef,
     type KeyboardEvent,
     type PointerEvent,
     type RefObject,
@@ -21,7 +24,15 @@ import {pluralize} from "@/lib/strings";
 import "@/controls/Input.css";
 import "@/controls/HexView.css";
 
-export function HexView({data}: {data: Uint8Array}) {
+export type HexViewHandle = {
+    /** Select and reveal a nonempty byte range wholly within the current data. */
+    selectBytes(offset: number, length: number): void;
+};
+
+export const HexView = forwardRef(function HexView(
+    {data}: {data: Uint8Array},
+    ref: ForwardedRef<HexViewHandle>
+) {
     const appearance = useAppearance();
     const {
         scrollerRef,
@@ -31,12 +42,13 @@ export function HexView({data}: {data: Uint8Array}) {
         scrollAdjustment,
         scale,
     } = useHexViewLayout(data);
-    const {selection, handlers} = useHexViewSelection({
+    const {selection, handlers, selectBytes} = useHexViewSelection({
         data,
         scrollerRef,
         bytesPerRow,
         scale,
     });
+    useImperativeHandle(ref, () => ({selectBytes}));
     useHexViewHighlights({
         scrollerRef,
         selection,
@@ -89,7 +101,7 @@ export function HexView({data}: {data: Uint8Array}) {
             <HexSelectionStatus data={data} selection={selection} />
         </div>
     );
-}
+});
 
 function HexViewRow({
     data,
@@ -518,15 +530,37 @@ function useHexViewSelection({
             focus,
             column,
         });
+        revealBytes(focus, focus, "nearest");
+    }
+
+    function selectBytes(offset: number, length: number) {
+        stopDrag();
+        const focus = offset + length - 1;
+        setSelection({anchor: offset, focus, column: "hex"});
         const scroller = scrollerRef.current!;
-        const rowTop = Math.floor(focus / bytesPerRow) * ROW_HEIGHT;
+        scroller.focus({preventScroll: true});
+        // Reveal the entire control, including the selection status.
+        scroller.parentElement!.scrollIntoView({block: "nearest"});
+        revealBytes(offset, focus, "start");
+    }
+
+    function revealBytes(
+        first: number,
+        last: number,
+        align: "start" | "nearest"
+    ) {
+        const scroller = scrollerRef.current!;
         const top = scroller.scrollTop * scale;
-        if (rowTop < top) {
-            scroller.scrollTop = rowTop / scale;
-        } else if (rowTop + ROW_HEIGHT > top + scroller.clientHeight) {
-            scroller.scrollTop =
-                (rowTop + ROW_HEIGHT - scroller.clientHeight) / scale;
-        }
+        const start = Math.floor(first / bytesPerRow) * ROW_HEIGHT;
+        const end = (Math.floor(last / bytesPerRow) + 1) * ROW_HEIGHT;
+        if (start >= top && end <= top + scroller.clientHeight) return;
+
+        // Field jumps start at the first selected row. Arrow keys scroll
+        // just enough to reveal the moving end of the selection.
+        scroller.scrollTop =
+            align === "start" || start < top
+                ? Math.floor(start / scale)
+                : Math.ceil((end - scroller.clientHeight) / scale);
     }
 
     function handleCopy(event: ClipboardEvent<HTMLDivElement>) {
@@ -546,6 +580,7 @@ function useHexViewSelection({
 
     return {
         selection,
+        selectBytes,
         handlers: {
             onPointerDown: handlePointerDown,
             onPointerMove: handlePointerMove,

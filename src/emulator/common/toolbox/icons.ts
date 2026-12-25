@@ -1,7 +1,14 @@
-import {BinaryReader, struct, u32} from "@/lib/binary";
+import {
+    type FieldReader,
+    byteCount,
+} from "@/emulator/common/toolbox/resource-fields";
+import {pluralize} from "@/lib/strings";
+import {BinaryReader, bytes, struct, u32} from "@/lib/binary";
 import {
     BitMap,
     PixMap,
+    ColorSpec,
+    ColorTableHeader,
     bitmapDataSize,
     bitmapRowBytes,
     readColorTable,
@@ -81,6 +88,28 @@ export function decodeCicn({data}: {data: Uint8Array}): DecodedBitmap[] {
     ];
 }
 
+/**
+ * Source: Apple's MPW Interfaces/RIncludes/Types.r, type 'cicn'
+ * (headers, mask, bitmap, color table, pixels).
+ */
+export function readCicnFields(r: FieldReader): void {
+    const {iconPMap, iconMask, iconBMap} = r.read(
+        "Color icon",
+        ColorIconHeader
+    );
+    r.read("Mask data", bytes(bitmapDataSize(iconMask)), byteCount);
+    r.read("Monochrome data", bytes(bitmapDataSize(iconBMap)), byteCount);
+    r.group("Color table", () => {
+        const {ctSize} = r.read("Header", ColorTableHeader);
+        for (let i = 0; i <= ctSize; i++) {
+            r.read(`Color ${i}`, ColorSpec);
+        }
+        const count = ctSize + 1;
+        return `${count} ${pluralize(count, "color")}`;
+    });
+    r.read("Pixel data", bytes(bitmapDataSize(iconPMap)), byteCount);
+}
+
 export function isIconResource(type: string): boolean {
     return (
         STANDARD_ICON_TYPES.includes(type) || OTHER_ICON_TYPES.includes(type)
@@ -111,8 +140,9 @@ function decodeStandardColorIcon(
     });
 }
 
-// Apple's Types.r: PixMap, two BitMaps, and an icon-data handle placeholder.
-const ColorIconHeader = struct({
+// MPW Interfaces/CIncludes/Quickdraw.h, CIcon prefix; serialized by
+// Interfaces/RIncludes/Types.r, type 'cicn', with an iconData handle placeholder.
+export const ColorIconHeader = struct({
     iconPMap: PixMap,
     iconMask: BitMap,
     iconBMap: BitMap,

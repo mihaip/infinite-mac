@@ -32,6 +32,59 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         data: Uint8Array.from({length: 2051}, (_, index) => index % 256),
     },
     {
+        id: "string",
+        label: "String (STR)",
+        type: "STR ",
+        resourceId: 128,
+        data: Uint8Array.from(pascalString("Caf\x8e\rSecond line")),
+    },
+    {
+        id: "string-list",
+        label: "String list (STR#)",
+        type: "STR#",
+        resourceId: 128,
+        data: Uint8Array.from([
+            ...words(3),
+            ...pascalString("Caf\x8e"),
+            ...pascalString("First line\rSecond line"),
+            ...pascalString(""),
+        ]),
+    },
+    {
+        id: "menu",
+        label: "Menu (MENU)",
+        type: "MENU",
+        resourceId: 128,
+        name: "File",
+        data: Uint8Array.from([
+            ...words(128, 0, 0, 0, 0, 0xffff, 0xfffb),
+            ...pascalString("File"),
+            ...pascalString("Open"),
+            ...words(0x004f, 0), // Command-O.
+            ...pascalString("Save"),
+            ...words(0x0053, 0), // Command-S.
+            0,
+        ]),
+    },
+    {
+        id: "dialog-items",
+        label: "Dialog items (DITL)",
+        type: "DITL",
+        resourceId: 128,
+        data: Uint8Array.from([
+            ...words(2), // Item count minus one.
+            ...words(0, 0, 44, 90, 64, 150),
+            4,
+            ...pascalString("OK"),
+            ...words(0, 0, 8, 46, 28, 150),
+            0x88,
+            ...pascalString("Hello"),
+            0,
+            ...words(0, 0, 8, 8, 40, 40),
+            ...words(0xa002, 128), // Disabled ICON reference.
+        ]),
+    },
+    {
         id: "icon",
         label: "Monochrome icon (ICON)",
         type: "ICON",
@@ -165,6 +218,13 @@ function colorIcon(): Uint8Array {
         ...words(3, 0xffff, 0xffff, 0),
         ...pixels,
     ]);
+}
+
+function pascalString(value: string): number[] {
+    return [
+        value.length,
+        ...Array.from(value, character => character.charCodeAt(0)),
+    ];
 }
 
 function words(...values: number[]): number[] {
