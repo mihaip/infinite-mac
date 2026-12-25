@@ -2,7 +2,7 @@ import {useMemo} from "react";
 
 export function parseSearchQuery(query: string): SearchTerm[] {
     const terms: SearchTerm[] = [];
-    const regex = /(\w+):"([^"]+)"|(\w+):(\S+)|"([^"]+)"|(\S+)/g;
+    const regex = /(-?\w+):"([^"]+)"|(-?\w+):(\S+)|"([^"]+)"|(\S+)/g;
     let match;
 
     query = query.toLowerCase();
@@ -15,15 +15,21 @@ export function parseSearchQuery(query: string): SearchTerm[] {
     }
 
     while ((match = regex.exec(query)) !== null) {
+        let term: SearchTerm;
         if (match[1] && match[2]) {
-            terms.push({operator: match[1], value: match[2]}); // operator with quoted value
+            term = {operator: match[1], value: match[2]}; // operator with quoted value
         } else if (match[3] && match[4]) {
-            terms.push({operator: match[3], value: match[4]}); // operator with unquoted value
+            term = {operator: match[3], value: match[4]}; // operator with unquoted value
         } else if (match[5]) {
-            terms.push({value: match[5]}); //quoted value without operator
-        } else if (match[6]) {
-            terms.push({value: match[6]}); //bare word without operator
+            term = {value: match[5]}; //quoted value without operator
+        } else {
+            term = {value: match[6]}; //bare word without operator
         }
+        if (term.operator?.startsWith("-")) {
+            term.operator = term.operator.slice(1);
+            term.negated = true;
+        }
+        terms.push(term);
     }
 
     return terms;
@@ -47,4 +53,5 @@ export function useSearchFilter<T>(
 export type SearchTerm = {
     operator?: string; // missing if there's no operator
     value: string;
+    negated?: boolean;
 };

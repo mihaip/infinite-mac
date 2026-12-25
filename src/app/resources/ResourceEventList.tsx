@@ -158,7 +158,9 @@ function ResourceEventsHeader({
                 aria-label="Filter resources"
                 placeholder="Filter resources…"
                 title={
-                    'Combine words, "quoted phrases", type:ICON, id:128, name:"About", file:Finder, app:TeachText, has:preview, is:icon, and is:startup.'
+                    'Combine words, "quoted phrases", type:ICON, id:128, name:"About", ' +
+                    "file:Finder, app:TeachText, has:preview, is:icon, and is:startup. " +
+                    "Prefix an operator with - to exclude matches, e.g. -has:preview."
                 }
                 spellCheck={false}
                 value={search}

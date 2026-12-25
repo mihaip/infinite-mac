@@ -264,7 +264,11 @@ export function createSearchPredicate(
     return item => {
         let {index} = item;
         index ??= item.index = extractItemIndex(item);
-        return terms.every(term => termMatches(term, item, index));
+        return terms.every(term =>
+            term.negated
+                ? !termMatches(term, item, index)
+                : termMatches(term, item, index)
+        );
     };
 }
 

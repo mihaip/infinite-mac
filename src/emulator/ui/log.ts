@@ -1,5 +1,5 @@
 import {type EmulatorType} from "@/emulator/common/emulators";
-import {parseSearchQuery} from "@/lib/search";
+import {parseSearchQuery, type SearchTerm} from "@/lib/search";
 
 export class EmulatorLog {
     #emulatorType: EmulatorType;
@@ -91,7 +91,7 @@ export function createEmulatorLogSearchPredicate(
         }
         let text: string | undefined;
         let parsed: EmulatorParsedLogMessage | undefined;
-        const matches = terms.every(term => {
+        function matchesTerm(term: SearchTerm): boolean {
             switch (term.operator) {
                 case undefined:
                     text ??= message.message.toLowerCase();
@@ -108,7 +108,10 @@ export function createEmulatorLogSearchPredicate(
                 default:
                     return false;
             }
-        });
+        }
+        const matches = terms.every(term =>
+            term.negated ? !matchesTerm(term) : matchesTerm(term)
+        );
         results.set(message, matches);
         return matches;
     };

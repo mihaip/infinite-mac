@@ -2,7 +2,7 @@ import {
     type ResourceEventsMessage,
     type ResourceLoadEvent,
 } from "@/emulator/common/resource-events";
-import {parseSearchQuery} from "@/lib/search";
+import {parseSearchQuery, type SearchTerm} from "@/lib/search";
 import {isIconResource} from "@/emulator/common/toolbox/resources/icons";
 import {hasResourceStructure} from "@/emulator/ui/resource-structure";
 import {
@@ -121,7 +121,7 @@ export function createResourceEventSearchPredicate(
         }
         let text: string | undefined;
         let source: string | undefined;
-        const matches = terms.every(term => {
+        function matchesTerm(term: SearchTerm): boolean {
             switch (term.operator) {
                 case undefined:
                     text ??= [
@@ -167,7 +167,10 @@ export function createResourceEventSearchPredicate(
                 default:
                     return false;
             }
-        });
+        }
+        const matches = terms.every(term =>
+            term.negated ? !matchesTerm(term) : matchesTerm(term)
+        );
         results.set(event, matches);
         return matches;
     };
