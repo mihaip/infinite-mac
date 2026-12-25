@@ -8,6 +8,7 @@ import {
     BitMap,
     bitmapRowBytes,
     ColorSpec,
+    ColorTableHeader,
     PixMap,
     Rect,
     RGBColor,
@@ -31,6 +32,15 @@ export class FieldReader {
 
     constructor(private data: Uint8Array) {
         this.#reader = new BinaryReader(data);
+    }
+
+    get position() {
+        return this.#reader.position;
+    }
+
+    /** Move to an offset relative to the start of the resource. */
+    seek(offset: number) {
+        this.#reader = this.#reader.at(offset);
     }
 
     get remaining() {
@@ -120,9 +130,41 @@ export function hex(value: number): string {
     return `$${value.toString(16).toUpperCase()}`;
 }
 
+/** Retain the raw value and list each known set bit on its own line. */
+export function flags(
+    definitions: Record<number, string>
+): (value: number) => string {
+    return value => {
+        const names = Object.entries(definitions)
+            .filter(([mask]) => value & Number(mask))
+            .map(([, label]) => label);
+        return [hex(value), ...names].join("\n");
+    };
+}
+
+// MacTypes.h, Style (formerly Quickdraw.h).
+export const textStyle: (value: number) => string = flags({
+    0x01: "Bold",
+    0x02: "Italic",
+    0x04: "Underline",
+    0x08: "Outline",
+    0x10: "Shadow",
+    0x20: "Condensed",
+    0x40: "Extended",
+});
+
+/** Each nibble stores a decimal digit, so its hexadecimal spelling is decimal text. */
+export function bcd(value: number): string {
+    return value.toString(16);
+}
+
 // The Boolean occupies the high byte, followed by a padding byte.
 export function paddedBoolean(value: number): string {
-    return value >> 8 ? "Yes" : "No";
+    return yesNo(value >> 8);
+}
+
+export function yesNo(value: number): string {
+    return value ? "Yes" : "No";
 }
 
 // Project the decoded value through its fixed layout to retain byte offsets.
@@ -151,6 +193,9 @@ function describe(
             length,
             ...describe(field, record[name], offset),
         };
+        if (type === ColorTableHeader && name === "ctFlags") {
+            child.value = formatColorTableFlags(record[name] as number);
+        }
         offset += length;
         return child;
     });
@@ -180,3 +225,6 @@ function describeColor({
         color: `rgb(${red >>> 8}, ${green >>> 8}, ${blue >>> 8})`,
     };
 }
+
+// Quickdraw.h, ColorTable.ctFlags: the high bit distinguishes device tables.
+const formatColorTableFlags = flags({0x8000: "Device color table"});

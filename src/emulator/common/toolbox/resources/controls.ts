@@ -4,7 +4,8 @@ import {
     type FieldReader,
     hex,
     paddedBoolean,
-} from "@/emulator/common/toolbox/resource-fields";
+    reference,
+} from "@/emulator/common/toolbox/resources/fields";
 
 /** Source: Apple's MPW Interfaces/RIncludes/Types.r, type 'CNTL'. */
 export function readControlFields(r: FieldReader): void {
@@ -16,4 +17,13 @@ export function readControlFields(r: FieldReader): void {
     r.read("Definition ID", i16);
     r.read("Reference constant", u32, hex);
     r.string("Title");
+}
+
+/** Source: ResEdit 2.1.3, TMPL 'TOOL'. */
+export function readToolPaletteFields(r: FieldReader): void {
+    r.read("Tools per row", u16);
+    r.read("Row count", u16);
+    for (let i = 1; r.remaining; i++) {
+        r.read(`Tool ${i} cursor`, i16, reference("CURS"));
+    }
 }

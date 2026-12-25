@@ -4,7 +4,7 @@ import {
     type FieldReader,
     hex,
     paddedBoolean,
-} from "@/emulator/common/toolbox/resource-fields";
+} from "@/emulator/common/toolbox/resources/fields";
 
 /** Source: Apple's MPW Interfaces/RIncludes/Types.r, type 'WIND'. */
 export function readWindowResourceFields(r: FieldReader): void {

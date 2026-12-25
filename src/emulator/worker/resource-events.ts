@@ -9,7 +9,7 @@ import {
 import {
     readResourceMetadata,
     type ResourceMetadata,
-} from "@/emulator/common/toolbox/resources";
+} from "@/emulator/common/toolbox/resource-manager";
 import {readCurrentProcessName} from "@/emulator/common/toolbox/processes";
 import {OpenFileInfoCache} from "@/emulator/common/toolbox/files";
 import {FilePathResolver} from "@/emulator/worker/file-paths";

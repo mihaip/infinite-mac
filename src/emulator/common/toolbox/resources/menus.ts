@@ -3,7 +3,8 @@ import {
     type FieldReader,
     hex,
     reference,
-} from "@/emulator/common/toolbox/resource-fields";
+    textStyle,
+} from "@/emulator/common/toolbox/resources/fields";
 import {macRoman} from "@/emulator/common/toolbox/strings";
 
 /** Source: Apple's MPW Interfaces/RIncludes/Types.r, type 'MENU'. */
@@ -21,7 +22,7 @@ export function readMenuFields(r: FieldReader): void {
             r.read("Icon number", u8);
             r.read("Key equivalent", u8, character);
             r.read("Mark character", u8, character);
-            r.read("Style flags", u8, hex);
+            r.read("Style flags", u8, textStyle);
             const enabled = i > 31 || (flags & (1 << i)) !== 0;
             return enabled ? title : `${title} (disabled)`;
         });

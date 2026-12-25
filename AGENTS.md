@@ -51,6 +51,7 @@ Infinite Mac is a web-based multi-emulator platform for running classic Macintos
 ### React and UI
 
 - Do not add ARIA attributes.
+- Use UI labels familiar to a moderately technical present-day user. Keep historical format jargon in implementation notes rather than labels where possible.
 - Use the `classNames` helper for conditional class names and combining static classes with dynamic ones.
 - Give components their own class names and scoped styles. Avoid qualifying selectors with classes from reused controls when that only exposes an implementation detail.
 

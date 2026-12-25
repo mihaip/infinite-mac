@@ -57,6 +57,9 @@ export class BinaryReader {
     u32(): number {
         return this.#view.getUint32(this.#take(4));
     }
+    i32(): number {
+        return this.#view.getInt32(this.#take(4));
+    }
 
     #take(length: number): number {
         const start = this.#position;
@@ -118,6 +121,10 @@ export const u16: BinaryType<number> = {
 export const u32: BinaryType<number> = {
     byteLength: 4,
     read: reader => reader.u32(),
+};
+export const i32: BinaryType<number> = {
+    byteLength: 4,
+    read: reader => reader.i32(),
 };
 export function bytes(length: number): BinaryType<Uint8Array> {
     return {byteLength: length, read: reader => reader.bytes(length)};

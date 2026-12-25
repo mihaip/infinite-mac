@@ -9,13 +9,13 @@ import {
     decodeCicn,
     standardIconMaskType,
     STANDARD_ICON_TYPES,
-} from "@/emulator/common/toolbox/icons";
+} from "@/emulator/common/toolbox/resources/icons";
 import "@/app/resources/ResourcePreview.css";
-import {decodeCursor} from "@/emulator/common/toolbox/cursors";
+import {decodeCursor} from "@/emulator/common/toolbox/resources/cursors";
 import {
     decodePatterns,
     PATTERN_TYPES,
-} from "@/emulator/common/toolbox/patterns";
+} from "@/emulator/common/toolbox/resources/patterns";
 import classNames from "classnames";
 import {decodePict} from "@/pict/pict";
 import {ResourceIcon} from "@/app/resources/ResourceIcon";

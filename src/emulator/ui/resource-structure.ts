@@ -1,12 +1,12 @@
 import {
     FieldReader,
     type ResourceField,
-} from "@/emulator/common/toolbox/resource-fields";
+} from "@/emulator/common/toolbox/resources/fields";
 import {formatByteSize} from "@/lib/strings";
 
 export function registerResourceStructure(
     type: string,
-    readFields: (reader: FieldReader) => void
+    readFields: ReadFields
 ): void {
     readFieldsByType.set(type, readFields);
 }
@@ -17,9 +17,11 @@ export function hasResourceStructure({type}: {type: string}): boolean {
 
 export function resourceStructure({
     type,
+    resourceId,
     data,
 }: {
     type: string;
+    resourceId: number;
     data: Uint8Array;
 }): {fields: ResourceField[]; warning?: string} | undefined {
     const readFields = readFieldsByType.get(type);
@@ -30,7 +32,7 @@ export function resourceStructure({
     const reader = new FieldReader(data);
     const {fields} = reader;
     try {
-        readFields(reader);
+        readFields(reader, resourceId);
         if (reader.remaining) {
             return {
                 fields,
@@ -46,4 +48,6 @@ export function resourceStructure({
     return {fields};
 }
 
-const readFieldsByType = new Map<string, (reader: FieldReader) => void>();
+const readFieldsByType = new Map<string, ReadFields>();
+
+type ReadFields = (reader: FieldReader, resourceId: number) => void;

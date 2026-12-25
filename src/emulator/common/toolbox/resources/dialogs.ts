@@ -4,11 +4,11 @@ import {
     type FieldReader,
     hex,
     reference,
-} from "@/emulator/common/toolbox/resource-fields";
+} from "@/emulator/common/toolbox/resources/fields";
 import {
     readPositioning,
     readWindowFields,
-} from "@/emulator/common/toolbox/windows";
+} from "@/emulator/common/toolbox/resources/windows";
 
 /** Source: Apple's MPW Interfaces/RIncludes/Types.r, type 'ALRT'. */
 export function readAlertFields(r: FieldReader): void {

@@ -3,7 +3,7 @@ import {
     type ResourceLoadEvent,
 } from "@/emulator/common/resource-events";
 import {parseSearchQuery} from "@/lib/search";
-import {isIconResource} from "@/emulator/common/toolbox/icons";
+import {isIconResource} from "@/emulator/common/toolbox/resources/icons";
 import {hasResourceStructure} from "@/emulator/ui/resource-structure";
 import {
     hasResourcePreview,

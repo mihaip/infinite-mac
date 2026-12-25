@@ -1,18 +1,17 @@
 import {
     type FieldReader,
     byteCount,
-} from "@/emulator/common/toolbox/resource-fields";
+} from "@/emulator/common/toolbox/resources/fields";
 import {pluralize} from "@/lib/strings";
 import {BinaryReader, bytes, struct, u32} from "@/lib/binary";
 import {
     BitMap,
     PixMap,
-    ColorSpec,
-    ColorTableHeader,
     bitmapDataSize,
     bitmapRowBytes,
     readColorTable,
 } from "@/emulator/common/toolbox/quickdraw";
+import {readColorTableFields} from "@/emulator/common/toolbox/resources/colors";
 import {
     decodeIndexedBitmap,
     decodePixMap,
@@ -100,11 +99,7 @@ export function readCicnFields(r: FieldReader): void {
     r.read("Mask data", bytes(bitmapDataSize(iconMask)), byteCount);
     r.read("Monochrome data", bytes(bitmapDataSize(iconBMap)), byteCount);
     r.group("Color table", () => {
-        const {ctSize} = r.read("Header", ColorTableHeader);
-        for (let i = 0; i <= ctSize; i++) {
-            r.read(`Color ${i}`, ColorSpec);
-        }
-        const count = ctSize + 1;
+        const count = readColorTableFields(r);
         return `${count} ${pluralize(count, "color")}`;
     });
     r.read("Pixel data", bytes(bitmapDataSize(iconPMap)), byteCount);
