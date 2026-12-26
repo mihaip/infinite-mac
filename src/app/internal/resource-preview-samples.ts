@@ -5,6 +5,10 @@ export type ResourcePreviewSample = {
     resourceId: number;
     name?: string;
     data: Uint8Array;
+    relatedResources?: readonly Pick<
+        ResourcePreviewSample,
+        "type" | "resourceId" | "name" | "data"
+    >[];
 };
 
 /** Infer metadata from the inspector's `type ID name.data` download format. */
@@ -99,6 +103,68 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         ]),
     },
     {
+        id: "bundle",
+        label: "File type bundle (BNDL)",
+        type: "BNDL",
+        resourceId: 128,
+        data: Uint8Array.from([
+            ...fourCC("DEMO"),
+            ...words(0, 1), // Version and resource type count minus one.
+            ...fourCC("ICN#"),
+            ...words(2, 0, 128, 1, 129, 2, 130),
+            ...fourCC("FREF"),
+            ...words(1, 0, 128, 1, 129),
+        ]),
+        relatedResources: [
+            {
+                type: "ICN#",
+                resourceId: 128,
+                data: iconWithMask(
+                    32,
+                    (x, y) => Math.hypot(x - 15.5, y - 15.5) < 12
+                ),
+            },
+            {
+                type: "ICN#",
+                resourceId: 129,
+                data: iconWithMask(
+                    32,
+                    (x, y) => x >= 7 && x < 25 && y >= 3 && y < 29
+                ),
+            },
+            ...colorIconVariants(128, 8),
+            ...colorIconVariants(128, 4),
+            ...colorIconVariants(129, 4),
+            {
+                type: "ics#",
+                resourceId: 128,
+                data: iconWithMask(
+                    16,
+                    (x, y) => Math.hypot(x - 7.5, y - 7.5) < 6
+                ),
+            },
+            {
+                type: "ics#",
+                resourceId: 129,
+                data: iconWithMask(
+                    16,
+                    (x, y) => x >= 3 && x < 13 && y >= 1 && y < 15
+                ),
+            },
+            // ICN# 130 is deliberately absent to exercise unresolved references.
+            {
+                type: "FREF",
+                resourceId: 128,
+                data: Uint8Array.from([...fourCC("APPL"), ...words(0), 0]),
+            },
+            {
+                type: "FREF",
+                resourceId: 129,
+                data: Uint8Array.from([...fourCC("TEXT"), ...words(1), 0]),
+            },
+        ],
+    },
+    {
         id: "menu",
         label: "Menu (MENU)",
         type: "MENU",
@@ -120,7 +186,7 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         type: "DITL",
         resourceId: 128,
         data: Uint8Array.from([
-            ...words(2), // Item count minus one.
+            ...words(3), // Item count minus one.
             ...words(0, 0, 44, 90, 64, 150),
             4,
             ...pascalString("OK"),
@@ -130,7 +196,37 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
             0,
             ...words(0, 0, 8, 8, 40, 40),
             ...words(0xa002, 128), // Disabled ICON reference.
+            ...words(0, 0, 44, 8, 84, 88),
+            ...words(0x4002, 128), // PICT reference.
         ]),
+        relatedResources: [
+            {
+                type: "ICON",
+                resourceId: 128,
+                data: monochromeBitmap(
+                    32,
+                    (x, y) => Math.hypot(x - 15.5, y - 15.5) < 12
+                ),
+            },
+            {type: "cicn", resourceId: 128, data: colorIcon()},
+            {type: "PICT", resourceId: 128, data: picture()},
+        ],
+    },
+    {
+        id: "animated-cursor",
+        label: "Animated cursor (acur)",
+        type: "acur",
+        resourceId: 128,
+        data: Uint8Array.from(words(3, 0, 128, 0, 129, 0, 130, 0)),
+        relatedResources: cursorResources(),
+    },
+    {
+        id: "tool-palette",
+        label: "Tool palette (TOOL)",
+        type: "TOOL",
+        resourceId: 128,
+        data: Uint8Array.from(words(3, 1, 128, 129, 130)),
+        relatedResources: cursorResources(),
     },
     {
         id: "version",
@@ -231,16 +327,7 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         type: "PICT",
         resourceId: 128,
         name: "Shapes",
-        data: Uint8Array.from([
-            ...words(0, 0, 0, 80, 160), // Size and picture frame.
-            0x11,
-            0x01, // Version 1.
-            0x30,
-            ...words(4, 4, 76, 156), // FrameRect.
-            0x51,
-            ...words(20, 60, 60, 100), // PaintOval.
-            0xff, // EndPic.
-        ]),
+        data: picture(),
     },
 ];
 
@@ -258,13 +345,61 @@ function monochromeBitmap(
     return data;
 }
 
-function cursor(): Uint8Array {
-    const image = monochromeBitmap(16, (x, y) => x === 7 || y === 7);
-    const mask = monochromeBitmap(
-        16,
-        (x, y) => Math.abs(x - 7) <= 1 || Math.abs(y - 7) <= 1
+function cursor(diagonal = false): Uint8Array {
+    const image = monochromeBitmap(16, (x, y) =>
+        diagonal ? x === y : x === 7 || y === 7
     );
-    return Uint8Array.from([...image, ...mask, ...words(7, 7)]);
+    const mask = monochromeBitmap(16, (x, y) =>
+        diagonal
+            ? Math.abs(x - y) <= 1
+            : Math.abs(x - 7) <= 1 || Math.abs(y - 7) <= 1
+    );
+    const hotspot = diagonal ? 0 : 7;
+    return Uint8Array.from([...image, ...mask, ...words(hotspot, hotspot)]);
+}
+
+function cursorResources() {
+    // Leave CURS 130 absent to exercise unresolved frame and tool references.
+    return [
+        {type: "CURS", resourceId: 128, name: "Crosshair", data: cursor()},
+        {type: "CURS", resourceId: 129, name: "Diagonal", data: cursor(true)},
+    ];
+}
+
+function picture(): Uint8Array {
+    return Uint8Array.from([
+        ...words(0, 0, 0, 80, 160), // Size and picture frame.
+        0x11,
+        0x01, // Version 1.
+        0x30,
+        ...words(4, 4, 76, 156), // FrameRect.
+        0x51,
+        ...words(20, 60, 60, 100), // PaintOval.
+        0xff, // EndPic.
+    ]);
+}
+
+function iconWithMask(
+    size: number,
+    pixel: (x: number, y: number) => boolean
+): Uint8Array {
+    const bitmap = monochromeBitmap(size, pixel);
+    return Uint8Array.from([...bitmap, ...bitmap]);
+}
+
+function colorIconVariants(resourceId: number, depth: 4 | 8) {
+    return (
+        [
+            ["icl", 32],
+            ["ics", 16],
+        ] as const
+    ).map(([prefix, size]) => ({
+        type: `${prefix}${depth}`,
+        resourceId,
+        data: new Uint8Array((size * size * depth) / 8).fill(
+            depth === 8 ? 5 : 0x66
+        ),
+    }));
 }
 
 function colorIcon(): Uint8Array {
@@ -312,4 +447,8 @@ function pascalString(value: string): number[] {
 
 function words(...values: number[]): number[] {
     return values.flatMap(value => [(value >>> 8) & 0xff, value & 0xff]);
+}
+
+function fourCC(value: string): number[] {
+    return Array.from(value, character => character.charCodeAt(0));
 }

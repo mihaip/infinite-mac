@@ -7,6 +7,38 @@ import {
     type FieldReader,
 } from "@/emulator/common/toolbox/resources/fields";
 import {OSType} from "@/emulator/common/toolbox/fourcc";
+import {pluralize} from "@/lib/strings";
+
+/** Source: Finder.r (formerly Types.r), type 'BNDL', TypeArray and IDArray. */
+export function readBundleFields(r: FieldReader): void {
+    r.read("Signature", OSType);
+    r.read("Version", i16);
+    // Both array counts are stored one below the actual number of entries.
+    const lastType = r.read("Resource type count", i16, value =>
+        String(value + 1)
+    );
+    for (let i = 0; i <= lastType; i++) {
+        r.group(`Resource type ${i + 1}`, () => {
+            const type = r.read("Type", OSType);
+            const lastMapping = r.read("Mapping count", i16, value =>
+                String(value + 1)
+            );
+            const formatReference = reference(type);
+            for (let j = 0; j <= lastMapping; j++) {
+                r.group(`Mapping ${j + 1}`, () => {
+                    const localId = r.read("Local ID", i16);
+                    const resourceId = r.read("Resource", i16, formatReference);
+                    return {
+                        ...formatReference(resourceId),
+                        value: `${localId} → ${type} ${resourceId}`,
+                    };
+                });
+            }
+            const count = lastMapping + 1;
+            return `${type} · ${count} ${pluralize(count, "mapping")}`;
+        });
+    }
+}
 
 /** Source: Finder.r (formerly Types.r), type 'FREF'. */
 export function readFileReferenceFields(r: FieldReader): void {

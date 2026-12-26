@@ -2,6 +2,7 @@ import {bytes, i16, u8, u16, u32} from "@/lib/binary";
 import {Rect} from "@/emulator/common/toolbox/quickdraw";
 import {
     type FieldReader,
+    type ResourceReference,
     hex,
     reference,
 } from "@/emulator/common/toolbox/resources/fields";
@@ -34,16 +35,21 @@ export function readDialogItemListFields(r: FieldReader): void {
     }
 }
 
-function readDialogItem(r: FieldReader): string {
+function readDialogItem(r: FieldReader): {
+    value: string;
+    reference?: ResourceReference;
+} {
     r.read("Reserved handle", u32, hex);
     r.read("Bounds", Rect);
     const raw = r.read("Item type", u8);
     const definition = DIALOG_ITEM_DEFS[raw & ~ITEM_DISABLED];
     const length = r.read("Data length", u8);
     let text = "";
+    let resourceReference: ResourceReference | undefined;
     if (definition?.resourceType) {
         const {resourceType} = definition;
         const id = r.read("Resource", i16, reference(resourceType));
+        resourceReference = {type: resourceType, resourceId: id};
         text = `${resourceType} ${id}`;
     } else if (definition?.hasText) {
         text = r.string("Text", length);
@@ -54,7 +60,10 @@ function readDialogItem(r: FieldReader): string {
     const label = definition?.label ?? "Unknown";
     const disabledSuffix = raw & ITEM_DISABLED ? " (disabled)" : "";
     const textSuffix = text ? ` · ${text}` : "";
-    return `${label}${disabledSuffix}${textSuffix}`;
+    return {
+        value: `${label}${disabledSuffix}${textSuffix}`,
+        reference: resourceReference,
+    };
 }
 
 // Types.r's 'DITL' cases encode the kind in seven bits and disabled in bit 7.

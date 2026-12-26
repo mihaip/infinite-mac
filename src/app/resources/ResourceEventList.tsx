@@ -24,7 +24,6 @@ import {
     formatResourceEventSource,
     formatResourceEventProgram,
 } from "@/emulator/ui/resource-events";
-import {type ResourcePreviews} from "@/emulator/ui/resource-preview";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {useVirtualizedList} from "@/lib/useVirtualizedList";
 import {useSearchFilter} from "@/lib/search";
@@ -126,7 +125,7 @@ export function ResourceEventList({
                                     style={{top: item.start}}>
                                     <ResourceEvent
                                         event={row.event}
-                                        previews={store.previews}
+                                        store={store}
                                         onSelect={onSelect}
                                     />
                                 </li>
@@ -197,11 +196,11 @@ function ResourceEventsHeader({
 
 function ResourceEvent({
     event,
-    previews,
+    store,
     onSelect,
 }: {
     event: ResourceLoadEvent;
-    previews: ResourcePreviews;
+    store: ResourceEventsStore;
     onSelect: (event: ResourceLoadEvent) => void;
 }) {
     return (
@@ -210,7 +209,7 @@ function ResourceEvent({
             className="ResourceEvent"
             aria-label={`${event.type} ${event.resourceId}${event.name ? ` ${event.name}` : ""}`}
             onClick={() => onSelect(event)}>
-            <ResourceThumbnail event={event} previews={previews} />
+            <ResourceThumbnail event={event} store={store} />
             <span className="ResourceEvent-Label">
                 <strong>
                     {event.type} {event.resourceId}
@@ -219,7 +218,7 @@ function ResourceEvent({
             </span>
             <span className="ResourceEvent-Metadata">
                 <span>{formatByteSize(event.data.byteLength)}</span>
-                <ResourcePreviewMetadata event={event} previews={previews} />
+                <ResourcePreviewMetadata event={event} store={store} />
             </span>
         </button>
     );

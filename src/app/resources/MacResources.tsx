@@ -62,7 +62,7 @@ export function ResourceEvents({
             {selectedEvent && (
                 <ResourceDetail
                     event={selectedEvent}
-                    previews={store.previews}
+                    store={store}
                     onBack={() => setSelectedEvent(undefined)}
                 />
             )}

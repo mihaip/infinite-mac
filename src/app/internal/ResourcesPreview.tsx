@@ -218,22 +218,22 @@ function ResourceSession({
     const [store] = useState(() => {
         const store = new ResourceEventsStore();
         if (resource?.type) {
+            const file = {refNum: 1, path: `Resources:${resource.label}`};
+            const resources = [resource, ...(resource.relatedResources ?? [])];
             store.append({
                 type: "emulator_resource_events",
                 oversizedCount: 0,
                 unavailableCount: 0,
-                events: [
-                    {
-                        id: 1,
-                        timestamp: Date.now(),
-                        type: resource.type.padEnd(4, " "),
-                        resourceId: resource.resourceId,
-                        name: resource.name,
-                        data: resource.data,
-                        processName: "Resource Preview",
-                        file: {refNum: 1, path: `Resources:${resource.label}`},
-                    },
-                ],
+                events: resources.map((resource, index) => ({
+                    id: index + 1,
+                    timestamp: Date.now(),
+                    type: resource.type.padEnd(4, " "),
+                    resourceId: resource.resourceId,
+                    name: resource.name,
+                    data: resource.data,
+                    processName: "Resource Preview",
+                    file,
+                })),
             });
         }
         return store;
@@ -243,7 +243,7 @@ function ResourceSession({
         return event ? (
             <ResourceDetail
                 event={event}
-                previews={store.previews}
+                store={store}
                 onBack={() => onViewChange("events")}
             />
         ) : (

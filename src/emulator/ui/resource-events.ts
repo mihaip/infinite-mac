@@ -14,6 +14,14 @@ export class ResourceEventsStore {
     #index = new ResourceIndex();
     readonly previews = new ResourcePreviews(this.#index);
 
+    findResource(
+        origin: ResourceLoadEvent,
+        type: string,
+        resourceId: number
+    ): ResourceLoadEvent | undefined {
+        return this.#index.findResource(origin, type, resourceId);
+    }
+
     append(message: ResourceEventsMessage) {
         const events = [...this.#snapshot.events, ...message.events];
         const start = Math.max(0, events.length - RESOURCE_EVENT_LIMIT);

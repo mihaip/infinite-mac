@@ -22,8 +22,11 @@ export type ResourceField = {
     length: number;
     value?: string;
     color?: string;
+    reference?: ResourceReference;
     children?: ResourceField[];
 };
+
+export type ResourceReference = {type: string; resourceId: number};
 
 /** Read named fields while retaining their byte ranges for the inspector. */
 export class FieldReader {
@@ -59,18 +62,21 @@ export class FieldReader {
     read<T>(
         name: string,
         type: BinaryType<T>,
-        format?: (value: T) => string
+        format?: (value: T) => string | FieldValue
     ): T {
         const offset = this.#reader.position;
         const length = type.byteLength;
         const value = this.#reader.read(type);
+        const description = format
+            ? format(value)
+            : describe(type, value, offset);
         this.fields.push({
             name,
             offset,
             length,
-            ...(format
-                ? {value: format(value)}
-                : describe(type, value, offset)),
+            ...(typeof description === "string"
+                ? {value: description}
+                : description),
         });
         return value;
     }
@@ -92,7 +98,7 @@ export class FieldReader {
         return text;
     }
 
-    group(name: string, read: () => string) {
+    group(name: string, read: () => string | FieldValue) {
         const parent = this.fields;
         const children: ResourceField[] = [];
         const field: ResourceField = {
@@ -104,7 +110,13 @@ export class FieldReader {
         this.fields.push(field);
         this.fields = children;
         try {
-            field.value = read();
+            const description = read();
+            Object.assign(
+                field,
+                typeof description === "string"
+                    ? {value: description}
+                    : description
+            );
         } finally {
             // Keep completed children and their consumed range selectable if
             // a later field in the group fails.
@@ -127,8 +139,11 @@ export function byteCount(data: Uint8Array): string {
     return formatByteSize(data.length);
 }
 
-export function reference(type: string): (id: number) => string {
-    return (id: number) => `${type} ${id}`;
+export function reference(type: string): (resourceId: number) => FieldValue {
+    return resourceId => ({
+        value: `${type} ${resourceId}`,
+        reference: {type, resourceId},
+    });
 }
 
 export function hex(value: number): string {
@@ -233,3 +248,5 @@ function describeColor({
 
 // Quickdraw.h, ColorTable.ctFlags: the high bit distinguishes device tables.
 const formatColorTableFlags = flags({0x8000: "Device color table"});
+
+type FieldValue = Pick<ResourceField, "value" | "color" | "reference">;

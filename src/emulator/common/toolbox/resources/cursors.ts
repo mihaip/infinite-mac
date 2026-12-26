@@ -35,11 +35,12 @@ export function readCursorFields(reader: FieldReader): void {
 export function readAnimatedCursorFields(reader: FieldReader): void {
     const count = reader.read("Frame count", u16);
     reader.read("Next frame", u16);
+    const cursorReference = reference("CURS");
     for (let i = 1; i <= count; i++) {
         reader.group(`Frame ${i}`, () => {
-            const id = reader.read("Cursor", i16, reference("CURS"));
+            const id = reader.read("Cursor", i16, cursorReference);
             reader.read("Reserved", u16);
-            return `CURS ${id}`;
+            return cursorReference(id);
         });
     }
 }

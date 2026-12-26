@@ -37,6 +37,11 @@
     max-width: 100%;
 }
 
+.ResourcePreviewBitmap-Thumbnail {
+    min-width: 0;
+    min-height: 0;
+}
+
 .ResourcePreviewBitmap-Image-Checkerboard {
     background: repeating-conic-gradient(#e8e8e8 0% 25%, #fff 0% 50%) 0 / 8px
         8px;

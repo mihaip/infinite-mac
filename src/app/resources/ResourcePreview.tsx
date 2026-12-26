@@ -1,7 +1,7 @@
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
+import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
 import {
     registerResourcePreviewer,
-    type ResourcePreviews,
     type ResourcePreviewImage,
 } from "@/emulator/ui/resource-preview";
 import {
@@ -24,12 +24,12 @@ import {useResourcePreview} from "@/app/resources/useResourcePreview";
 
 export function ResourcePreview({
     event,
-    previews,
+    store,
 }: {
     event: ResourceLoadEvent;
-    previews: ResourcePreviews;
+    store: ResourceEventsStore;
 }) {
-    const preview = useResourcePreview(event, previews);
+    const preview = useResourcePreview(event, store);
     if (preview === null) return null;
     if (preview === undefined) {
         return <div>Rendering preview…</div>;
@@ -48,19 +48,21 @@ export function ResourcePreview({
 
 export function ResourceThumbnail({
     event,
-    previews,
+    store,
+    size = THUMBNAIL_SIZE,
 }: {
     event: ResourceLoadEvent;
-    previews: ResourcePreviews;
+    store: ResourceEventsStore;
+    size?: number;
 }) {
-    const preview = useResourcePreview(event, previews);
+    const preview = useResourcePreview(event, store);
     return (
-        <span className="ResourceThumbnail">
+        <span className="ResourceThumbnail" style={{width: size, height: size}}>
             {preview?.type === "image" && preview.images[0] ? (
                 <ResourcePreviewBitmap
                     image={preview.images[0]}
                     alt={`${event.type} ${event.resourceId}`}
-                    thumbnail
+                    thumbnail={size}
                 />
             ) : (
                 <ResourceIcon
@@ -80,12 +82,12 @@ export function ResourceThumbnail({
 
 export function ResourcePreviewMetadata({
     event,
-    previews,
+    store,
 }: {
     event: ResourceLoadEvent;
-    previews: ResourcePreviews;
+    store: ResourceEventsStore;
 }) {
-    const preview = useResourcePreview(event, previews);
+    const preview = useResourcePreview(event, store);
     if (preview?.type !== "image" || !preview.images.length) return null;
     const dimensions = [
         ...new Set(
@@ -126,18 +128,14 @@ function ResourcePreviewImages({
 function ResourcePreviewBitmap({
     image,
     alt,
-    thumbnail = false,
+    thumbnail,
 }: {
     image: ResourcePreviewImage;
     alt: string;
-    thumbnail?: boolean;
+    thumbnail?: number;
 }) {
     const scale = thumbnail
-        ? Math.min(
-              THUMBNAIL_SIZE / image.width,
-              THUMBNAIL_SIZE / image.height,
-              1
-          )
+        ? Math.min(thumbnail / image.width, thumbnail / image.height, 1)
         : 1;
     const bitmap = (
         <span
@@ -164,7 +162,9 @@ function ResourcePreviewBitmap({
         </span>
     );
     return thumbnail ? (
-        <span className="ResourcePreviewBitmap">{bitmap}</span>
+        <span className="ResourcePreviewBitmap ResourcePreviewBitmap-Thumbnail">
+            {bitmap}
+        </span>
     ) : (
         <ImageWell className="ResourcePreviewBitmap">{bitmap}</ImageWell>
     );

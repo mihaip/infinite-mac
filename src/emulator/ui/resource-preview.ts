@@ -39,12 +39,22 @@ export function hasResourcePreview(event: ResourceLoadEvent): boolean {
     return previewers.has(event.type);
 }
 
+export function hasResourceBitmapPreview({type}: {type: string}): boolean {
+    return previewers.get(type)?.type === "bitmap";
+}
+
 export class ResourcePreviews {
     constructor(private resources: ResourceIndex) {}
 
-    generate(event: ResourceLoadEvent): ResourcePreviewOutput {
+    generate(event: ResourceLoadEvent): ResourcePreviewGeneration {
         const cached = this.#previews.get(event);
-        if (cached) {
+        if (
+            cached?.dependencies.every(
+                ({type, resourceId, resource}) =>
+                    this.resources.findResource(event, type, resourceId) ===
+                    resource
+            )
+        ) {
             return cached;
         }
         const previewer = previewers.get(event.type);
@@ -53,26 +63,47 @@ export class ResourcePreviews {
                 `Resource type ${event.type} does not have a previewer registered`
             );
         }
+        const dependencies: ResourcePreviewDependency[] = [];
         const context: ResourcePreviewContext = {
-            findResource: (type, resourceId) =>
-                this.resources.findResource(event, type, resourceId),
+            findResource: (type, resourceId) => {
+                const resource = this.resources.findResource(
+                    event,
+                    type,
+                    resourceId
+                );
+                // Remember missing resources too, so a mask captured later
+                // invalidates the preview that was rendered without it.
+                dependencies.push({type, resourceId, resource});
+                return resource;
+            },
         };
         const preview = generatePreview(event, previewer, context);
         // Pending work must not repopulate a new cache after clear().
-        const cache = this.#previews;
-        cache.set(event, preview);
+        const cachedPreview = {preview, dependencies};
+        this.#previews.set(event, cachedPreview);
         if (preview instanceof Promise) {
-            void preview.then(result => cache.set(event, result));
+            void preview.then(result => (cachedPreview.preview = result));
         }
-        return preview;
+        return cachedPreview;
     }
 
     clear() {
         this.#previews = new WeakMap();
     }
 
-    #previews = new WeakMap<ResourceLoadEvent, ResourcePreviewOutput>();
+    #previews = new WeakMap<ResourceLoadEvent, ResourcePreviewGeneration>();
 }
+
+export type ResourcePreviewDependency = {
+    type: string;
+    resourceId: number;
+    resource: ResourceLoadEvent | undefined;
+};
+
+type ResourcePreviewGeneration = {
+    preview: ResourcePreviewOutput;
+    dependencies: readonly ResourcePreviewDependency[];
+};
 
 type ResourcePreviewOutput =
     | ResourcePreviewResult

@@ -1,11 +1,21 @@
-import {type CSSProperties} from "react";
+import {useSyncExternalStore, type CSSProperties} from "react";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {DisclosureTriangle} from "@/controls/DisclosureTriangle";
 import {ByteOffset} from "@/controls/ByteOffset";
-import {type ResourceField} from "@/emulator/common/toolbox/resources/fields";
+import {
+    type ResourceField,
+    type ResourceReference,
+} from "@/emulator/common/toolbox/resources/fields";
+import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
+import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
+import {ResourceThumbnail} from "@/app/resources/ResourcePreview";
 import {registerResourceStructure} from "@/emulator/ui/resource-structure";
-import {readCicnFields} from "@/emulator/common/toolbox/resources/icons";
+import {hasResourceBitmapPreview} from "@/emulator/ui/resource-preview";
+import {
+    readCicnFields,
+    iconFamilyTypes,
+} from "@/emulator/common/toolbox/resources/icons";
 import {readCodeFields} from "@/emulator/common/toolbox/resources/code";
 import {
     readMenuFields,
@@ -51,6 +61,7 @@ import {
 } from "@/emulator/common/toolbox/resources/fonts";
 import {
     readFileReferenceFields,
+    readBundleFields,
     readFolderListFields,
     readRectangleListFields,
     readErrorStringFields,
@@ -97,10 +108,14 @@ import "@/app/resources/ResourceStructure.css";
 export function ResourceStructure({
     fields,
     warning,
+    event,
+    store,
     onSelect,
 }: {
     fields: ResourceField[];
     warning?: string;
+    event: ResourceLoadEvent;
+    store: ResourceEventsStore;
     onSelect: (offset: number, length: number) => void;
 }) {
     const appearance = useAppearance();
@@ -115,24 +130,37 @@ export function ResourceStructure({
             {warning && (
                 <div className="ResourceStructure-Warning">{warning}</div>
             )}
-            <ResourceFields fields={fields} onSelect={onSelect} depth={0} />
+            <ResourceFields
+                fields={fields}
+                event={event}
+                store={store}
+                onSelect={onSelect}
+                depth={0}
+            />
         </div>
     );
 }
 
 function ResourceFields({
     fields,
+    event,
+    store,
     onSelect,
     depth,
 }: {
     fields: ResourceField[];
+    event: ResourceLoadEvent;
+    store: ResourceEventsStore;
     onSelect: (offset: number, length: number) => void;
     depth: number;
 }) {
     return (
         <div style={{"--indent": `${depth * 16}px`} as CSSProperties}>
             {fields.map(
-                ({name, value, color, offset, length, children}, index) => {
+                (
+                    {name, value, color, reference, offset, length, children},
+                    index
+                ) => {
                     const row = (
                         <button
                             key={index}
@@ -150,6 +178,15 @@ function ResourceFields({
                                         style={{backgroundColor: color}}
                                     />
                                 )}
+                                {reference &&
+                                    hasResourceBitmapPreview(reference) && (
+                                        <ResourceReferencePreview
+                                            reference={reference}
+                                            event={event}
+                                            store={store}
+                                            small={children !== undefined}
+                                        />
+                                    )}
                             </span>
                         </button>
                     );
@@ -161,6 +198,8 @@ function ResourceFields({
                             summary={row}>
                             <ResourceFields
                                 fields={children}
+                                event={event}
+                                store={store}
                                 onSelect={onSelect}
                                 depth={depth + 1}
                             />
@@ -174,7 +213,44 @@ function ResourceFields({
     );
 }
 
+function ResourceReferencePreview({
+    reference,
+    event,
+    store,
+    small,
+}: {
+    reference: ResourceReference;
+    event: ResourceLoadEvent;
+    store: ResourceEventsStore;
+    small: boolean;
+}) {
+    const resource = useSyncExternalStore(store.subscribe, () => {
+        const {type, resourceId} = reference;
+        const candidates =
+            type === "ICON"
+                ? // Per Inside Macintosh: Macintosh Toolbox Essentials, Finder Interface,
+                  // dialogs and menus prefer a cicn with the same ID as the
+                  // referenced ICON.
+                  ["cicn", "ICON"]
+                : // And the same thing for BNDL resources that ostensibly
+                  // reference/ ICN# but the color version is preferred.
+                  iconFamilyTypes(type, small);
+        for (const candidate of candidates) {
+            const resource = store.findResource(event, candidate, resourceId);
+            if (resource) return resource;
+        }
+    });
+    return resource ? (
+        <ResourceThumbnail
+            event={resource}
+            store={store}
+            size={small ? 16 : 32}
+        />
+    ) : null;
+}
+
 registerResourceStructure("ALRT", readAlertFields);
+registerResourceStructure("BNDL", readBundleFields);
 registerResourceStructure("CNTL", readControlFields);
 registerResourceStructure("CODE", readCodeFields);
 registerResourceStructure("CURS", readCursorFields);

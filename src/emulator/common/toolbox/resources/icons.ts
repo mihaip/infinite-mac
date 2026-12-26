@@ -69,6 +69,30 @@ export function standardIconMaskType(type: string): string | undefined {
     return STANDARD_ICON_DEFS[type]?.maskType;
 }
 
+/** Prefer color members of a classic icon family, at the requested size. */
+export function iconFamilyTypes(
+    type: string,
+    small: boolean
+): readonly string[] {
+    const definition = STANDARD_ICON_DEFS[type];
+    if (!definition?.inlineMask && !definition?.maskType) return [type];
+    const preferredSize = small ? 16 : 32;
+    return Object.entries(STANDARD_ICON_DEFS)
+        .filter(
+            ([, icon]) =>
+                icon.inlineMask === true || icon.maskType !== undefined
+        )
+        .sort(([, a], [, b]) => {
+            const preferredSizeOrder =
+                Number(b.height === preferredSize) -
+                Number(a.height === preferredSize);
+            return (
+                preferredSizeOrder || b.height - a.height || b.depth - a.depth
+            );
+        })
+        .map(([type]) => type);
+}
+
 /**
  * Read the inline headers and sequential data blocks in a compiled cicn.
  */

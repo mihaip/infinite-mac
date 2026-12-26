@@ -21,20 +21,18 @@ import {useResourcePreview} from "@/app/resources/useResourcePreview";
 import {
     formatResourceEventProgram,
     formatResourceEventSource,
+    type ResourceEventsStore,
 } from "@/emulator/ui/resource-events";
-import {
-    hasResourcePreview,
-    type ResourcePreviews,
-} from "@/emulator/ui/resource-preview";
+import {hasResourcePreview} from "@/emulator/ui/resource-preview";
 import "@/app/resources/ResourceDetail.css";
 
 export function ResourceDetail({
     event,
-    previews,
+    store,
     onBack,
 }: {
     event: ResourceLoadEvent;
-    previews: ResourcePreviews;
+    store: ResourceEventsStore;
     onBack: () => void;
 }) {
     const appearance = useAppearance();
@@ -83,15 +81,15 @@ export function ResourceDetail({
                             <>
                                 <ResourcePreviewMetadata
                                     event={event}
-                                    previews={previews}
+                                    store={store}
                                 />
                                 <ResourcePreviewActions
                                     event={event}
-                                    previews={previews}
+                                    store={store}
                                 />
                             </>
                         }>
-                        <ResourcePreview event={event} previews={previews} />
+                        <ResourcePreview event={event} store={store} />
                     </ResourceDetailSection>
                 )}
                 {structure && (
@@ -100,6 +98,8 @@ export function ResourceDetail({
                         className="ResourceDetail-Structure">
                         <ResourceStructure
                             {...structure}
+                            event={event}
+                            store={store}
                             onSelect={(offset, length) =>
                                 hexView.current!.selectBytes(offset, length)
                             }
@@ -169,13 +169,13 @@ function ResourceRawActions({event}: {event: ResourceLoadEvent}) {
 
 function ResourcePreviewActions({
     event,
-    previews,
+    store,
 }: {
     event: ResourceLoadEvent;
-    previews: ResourcePreviews;
+    store: ResourceEventsStore;
 }) {
     const showToast = useToast();
-    const preview = useResourcePreview(event, previews);
+    const preview = useResourcePreview(event, store);
     if (preview?.type !== "image" || !preview.images.length) return null;
     const {images} = preview;
     const handleAction = async (value: string) => {
