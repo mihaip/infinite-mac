@@ -25,11 +25,59 @@ export async function resourceFromFile(
 export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
     {
         id: "raw",
-        label: "Raw data (CODE)",
-        type: "CODE",
+        label: "Raw data (DATA)",
+        type: "DATA",
         resourceId: 128,
         name: "Raw resource",
         data: Uint8Array.from({length: 2051}, (_, index) => index % 256),
+    },
+    {
+        id: "code-zero",
+        label: "Jump table (CODE 0)",
+        type: "CODE",
+        resourceId: 0,
+        data: Uint8Array.from([
+            ...words(0, 48, 0, 4096, 0, 16, 0, 32),
+            ...words(4, 0x3f3c, 1, 0xa9f0),
+            ...words(20, 0x3f3c, 2, 0xa9f0),
+        ]),
+    },
+    {
+        id: "code-zero-far",
+        label: "Far jump table (CODE 0)",
+        type: "CODE",
+        resourceId: 0,
+        data: Uint8Array.from([
+            ...words(0, 64, 0, 4096, 0, 32, 0, 32),
+            ...words(4, 0x3f3c, 3, 0xa9f0), // Near bootstrap entry.
+            ...words(0, 0xffff, 0, 0), // Switch to far entries.
+            ...words(1, 0xa9f0, 0, 40),
+            ...words(2, 0xa9f0, 1, 0),
+        ]),
+    },
+    {
+        id: "code-near",
+        label: "Near segment (CODE)",
+        type: "CODE",
+        resourceId: 1,
+        data: Uint8Array.from([
+            ...words(0, 1),
+            ...words(0x4e56, 0, 0x7000, 0x4e5e, 0x4e75),
+        ]),
+    },
+    {
+        id: "code-far",
+        label: "Far segment (CODE)",
+        type: "CODE",
+        resourceId: 1,
+        data: Uint8Array.from([
+            ...words(0xffff, 0),
+            ...words(0, 32, 0, 1, 0, 32768, 0, 2),
+            ...words(0, 54, 0, 0, 0, 58, 0, 0, 0, 0),
+            ...words(0x207c, 0, 32, 0x227c, 0, 40, 0x4e75),
+            ...words(0x1500, 0), // A5 relocation at byte 42, terminator, padding.
+            ...words(0x1800, 0), // Segment relocation at byte 48, terminator, padding.
+        ]),
     },
     {
         id: "string",

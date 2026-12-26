@@ -51,6 +51,11 @@ export class FieldReader {
         return this.data[this.#reader.position];
     }
 
+    /** Inspect a value without consuming bytes or adding a field. */
+    peek<T>(type: BinaryType<T>): T {
+        return this.#reader.at(this.position).read(type);
+    }
+
     read<T>(
         name: string,
         type: BinaryType<T>,

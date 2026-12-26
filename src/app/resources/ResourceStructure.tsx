@@ -6,6 +6,7 @@ import {ByteOffset} from "@/controls/ByteOffset";
 import {type ResourceField} from "@/emulator/common/toolbox/resources/fields";
 import {registerResourceStructure} from "@/emulator/ui/resource-structure";
 import {readCicnFields} from "@/emulator/common/toolbox/resources/icons";
+import {readCodeFields} from "@/emulator/common/toolbox/resources/code";
 import {
     readMenuFields,
     readMenuBarFields,
@@ -175,6 +176,7 @@ function ResourceFields({
 
 registerResourceStructure("ALRT", readAlertFields);
 registerResourceStructure("CNTL", readControlFields);
+registerResourceStructure("CODE", readCodeFields);
 registerResourceStructure("CURS", readCursorFields);
 registerResourceStructure("DITL", readDialogItemListFields);
 registerResourceStructure("DLOG", readDialogFields);
