@@ -1,0 +1,11 @@
+.ResourceSoundPreview {
+    min-width: 72px;
+}
+
+.ResourceSoundPreview.ResourceSoundPreview-Thumbnail {
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    min-width: 0;
+    padding: 0;
+}

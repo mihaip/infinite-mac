@@ -70,12 +70,7 @@
 }
 
 .ResourceEvent {
-    width: 100%;
-    border: 0;
     background: #fff;
-    color: inherit;
-    font: inherit;
-    text-align: left;
     cursor: pointer;
     display: flex;
     align-items: center;

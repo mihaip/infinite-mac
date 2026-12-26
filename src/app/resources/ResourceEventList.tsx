@@ -204,11 +204,7 @@ function ResourceEvent({
     onSelect: (event: ResourceLoadEvent) => void;
 }) {
     return (
-        <button
-            type="button"
-            className="ResourceEvent"
-            aria-label={`${event.type} ${event.resourceId}${event.name ? ` ${event.name}` : ""}`}
-            onClick={() => onSelect(event)}>
+        <div className="ResourceEvent" onClick={() => onSelect(event)}>
             <ResourceThumbnail event={event} store={store} />
             <span className="ResourceEvent-Label">
                 <strong>
@@ -220,7 +216,7 @@ function ResourceEvent({
                 <span>{formatByteSize(event.data.byteLength)}</span>
                 <ResourcePreviewMetadata event={event} store={store} />
             </span>
-        </button>
+        </div>
     );
 }
 

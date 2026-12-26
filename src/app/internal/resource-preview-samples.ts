@@ -36,6 +36,14 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         data: Uint8Array.from({length: 2051}, (_, index) => index % 256),
     },
     {
+        id: "sound",
+        label: "Sampled sound (snd)",
+        type: "snd ",
+        resourceId: 128,
+        name: "Test tone",
+        data: sampledSound(),
+    },
+    {
         id: "code-zero",
         label: "Jump table (CODE 0)",
         type: "CODE",
@@ -451,4 +459,27 @@ function words(...values: number[]): number[] {
 
 function fourCC(value: string): number[] {
     return Array.from(value, character => character.charCodeAt(0));
+}
+
+function sampledSound(): Uint8Array {
+    const sampleRate = 16000;
+    const frames = sampleRate * 1.5;
+    const fadeFrames = sampleRate * 0.02;
+    const samples = Uint8Array.from({length: frames}, (_, i) => {
+        const envelope = Math.min(
+            i / fadeFrames,
+            (frames - 1 - i) / fadeFrames,
+            1
+        );
+        return Math.round(
+            128 + 48 * envelope * Math.sin((2 * Math.PI * 440 * i) / sampleRate)
+        );
+    });
+    return Uint8Array.from([
+        ...words(1, 1, 5, 0, 0, 1, 0x8051, 0, 0, 20),
+        ...words(0, 0, 0, frames, sampleRate, 0, 0, 0, 0, 0),
+        0,
+        60,
+        ...samples,
+    ]);
 }

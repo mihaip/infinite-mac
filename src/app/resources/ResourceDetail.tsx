@@ -23,7 +23,10 @@ import {
     formatResourceEventSource,
     type ResourceEventsStore,
 } from "@/emulator/ui/resource-events";
-import {hasResourcePreview} from "@/emulator/ui/resource-preview";
+import {
+    hasResourcePreview,
+    type ResourcePreviewDownload,
+} from "@/emulator/ui/resource-preview";
 import "@/app/resources/ResourceDetail.css";
 
 export function ResourceDetail({
@@ -176,6 +179,14 @@ function ResourcePreviewActions({
 }) {
     const showToast = useToast();
     const preview = useResourcePreview(event, store);
+    if (preview?.type === "react" && preview.download) {
+        return (
+            <ResourcePreviewDownloadActions
+                event={event}
+                download={preview.download}
+            />
+        );
+    }
     if (preview?.type !== "image" || !preview.images.length) return null;
     const {images} = preview;
     const handleAction = async (value: string) => {
@@ -234,6 +245,43 @@ function ResourcePreviewActions({
                     </optgroup>
                 ))
             )}
+        </Select>
+    );
+}
+
+function ResourcePreviewDownloadActions({
+    event,
+    download,
+}: {
+    event: ResourceLoadEvent;
+    download: ResourcePreviewDownload;
+}) {
+    const showToast = useToast();
+    return (
+        <Select
+            className="ResourceDetail-Actions"
+            noLabel
+            value=""
+            onChange={() => {
+                try {
+                    saveAs(
+                        download.getBlob(),
+                        `${resourceFileName(event)}.${download.extension}`
+                    );
+                    showToast(`${download.label} downloaded.`);
+                } catch (error) {
+                    console.error(
+                        "Could not download resource preview",
+                        {type: event.type, id: event.resourceId},
+                        error
+                    );
+                    showToast(
+                        `Could not download ${download.label.toLowerCase()}.`
+                    );
+                }
+            }}>
+            <option value="" disabled hidden />
+            <option value="download">Download {download.label}</option>
         </Select>
     );
 }

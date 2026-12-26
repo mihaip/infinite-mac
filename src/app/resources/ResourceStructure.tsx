@@ -17,6 +17,7 @@ import {
     iconFamilyTypes,
 } from "@/emulator/common/toolbox/resources/icons";
 import {readCodeFields} from "@/emulator/common/toolbox/resources/code";
+import {readSoundFields} from "@/emulator/common/toolbox/resources/sounds";
 import {
     readMenuFields,
     readMenuBarFields,
@@ -262,6 +263,7 @@ registerResourceStructure("STR ", readStringFields);
 registerResourceStructure("STR#", readStringListFields);
 registerResourceStructure("WIND", readWindowResourceFields);
 registerResourceStructure("cicn", readCicnFields);
+registerResourceStructure("snd ", readSoundFields);
 
 registerResourceStructure("vers", readVersionFields);
 registerResourceStructure("SIZE", readApplicationSizeFields);

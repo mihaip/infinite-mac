@@ -12,7 +12,7 @@ type ResourcePreviewer =
       }
     | {
           type: "react";
-          generator: ResourcePreviewerGenerator<ReactElement>;
+          generator: ResourcePreviewerGenerator<ResourceReactPreview>;
       };
 
 type ResourcePreviewerGenerator<T> = (
@@ -111,8 +111,21 @@ type ResourcePreviewOutput =
 
 export type ResourcePreviewResult =
     | {type: "image"; images: readonly ResourcePreviewImage[]}
-    | {type: "react"; element: ReactElement}
+    | ({type: "react"} & ResourceReactPreview)
     | {type: "error"; message: string};
+
+export type ResourceReactPreview = {
+    element: ReactElement;
+    thumbnail?: ReactElement;
+    metadata?: string;
+    download?: ResourcePreviewDownload;
+};
+
+export type ResourcePreviewDownload = {
+    getBlob: () => Blob;
+    extension: string;
+    label: string;
+};
 
 export type ResourcePreviewImage = {
     width: number;
@@ -139,7 +152,7 @@ function generatePreview(
             case "react":
                 return {
                     type: "react",
-                    element: previewer.generator(event, context),
+                    ...previewer.generator(event, context),
                 };
         }
     } catch (err) {

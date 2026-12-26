@@ -21,6 +21,7 @@ import {decodePict} from "@/pict/pict";
 import {ResourceIcon} from "@/app/resources/ResourceIcon";
 import {ImageWell} from "@/controls/ImageWell";
 import {useResourcePreview} from "@/app/resources/useResourcePreview";
+import {createSoundPreview} from "@/app/resources/ResourceSoundPreview";
 
 export function ResourcePreview({
     event,
@@ -64,6 +65,8 @@ export function ResourceThumbnail({
                     alt={`${event.type} ${event.resourceId}`}
                     thumbnail={size}
                 />
+            ) : preview?.type === "react" && preview.thumbnail ? (
+                preview.thumbnail
             ) : (
                 <ResourceIcon
                     type={event.type}
@@ -88,6 +91,11 @@ export function ResourcePreviewMetadata({
     store: ResourceEventsStore;
 }) {
     const preview = useResourcePreview(event, store);
+    if (preview?.type === "react" && preview.metadata) {
+        return (
+            <span className="ResourcePreviewMetadata">{preview.metadata}</span>
+        );
+    }
     if (preview?.type !== "image" || !preview.images.length) return null;
     const dimensions = [
         ...new Set(
@@ -206,6 +214,11 @@ registerResourcePreviewer("PICT", {
             ? bitmap.then(image => [image])
             : [bitmap];
     },
+});
+
+registerResourcePreviewer("snd ", {
+    type: "react",
+    generator: createSoundPreview,
 });
 
 function ResourcePreviewError({message}: {message: string}) {
