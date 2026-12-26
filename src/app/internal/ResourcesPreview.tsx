@@ -5,7 +5,7 @@ import {Input} from "@/controls/Input";
 import {Select} from "@/controls/Select";
 import {ResourceEvents} from "@/app/resources/MacResources";
 import {ResourceDetail} from "@/app/resources/ResourceDetail";
-import {ResourceEvents as ResourceEventsStore} from "@/emulator/ui/resource-events";
+import {ResourceEventsStore} from "@/emulator/ui/resource-events";
 import {ToastProvider} from "@/lib/toast";
 import {iso} from "@/lib/iso";
 import {
@@ -215,10 +215,10 @@ function ResourceSession({
     onViewChange: (view: ResourcePreviewView) => void;
 }) {
     const [search, setSearch] = useState("");
-    const [events] = useState(() => {
-        const events = new ResourceEventsStore();
+    const [store] = useState(() => {
+        const store = new ResourceEventsStore();
         if (resource?.type) {
-            events.append({
+            store.append({
                 type: "emulator_resource_events",
                 oversizedCount: 0,
                 unavailableCount: 0,
@@ -236,14 +236,14 @@ function ResourceSession({
                 ],
             });
         }
-        return events;
+        return store;
     });
     if (view === "detail") {
-        const event = events.getSnapshot().events[0];
+        const event = store.getSnapshot().events[0];
         return event ? (
             <ResourceDetail
                 event={event}
-                previews={events.previews}
+                previews={store.previews}
                 onBack={() => onViewChange("events")}
             />
         ) : (
@@ -255,7 +255,7 @@ function ResourceSession({
     }
     return (
         <ResourceEvents
-            events={events}
+            store={store}
             search={search}
             onSearchChange={setSearch}
         />

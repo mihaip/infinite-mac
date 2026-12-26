@@ -3,12 +3,12 @@ import * as varz from "@/lib/varz";
 import {Drawer, DrawerContents} from "@/controls/Drawer";
 import {ResourceEventList} from "@/app/resources/ResourceEventList";
 import {ResourceDetail} from "@/app/resources/ResourceDetail";
-import {type ResourceEvents as ResourceEventsStore} from "@/emulator/ui/resource-events";
+import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import resourcesIcon from "@/Images/Resources.png";
 import "@/app/resources/MacResources.css";
 
-export function MacResources({events}: {events: ResourceEventsStore}) {
+export function MacResources({store}: {store: ResourceEventsStore}) {
     const [search, setSearch] = useState("");
 
     const recordedVarz = useRef(false);
@@ -26,7 +26,7 @@ export function MacResources({events}: {events: ResourceEventsStore}) {
             contents={() => (
                 <DrawerContents className="MacResources-Contents">
                     <ResourceEvents
-                        events={events}
+                        store={store}
                         search={search}
                         onSearchChange={setSearch}
                     />
@@ -38,11 +38,11 @@ export function MacResources({events}: {events: ResourceEventsStore}) {
 }
 
 export function ResourceEvents({
-    events,
+    store,
     search,
     onSearchChange,
 }: {
-    events: ResourceEventsStore;
+    store: ResourceEventsStore;
     search: string;
     onSearchChange: (value: string) => void;
 }) {
@@ -53,7 +53,7 @@ export function ResourceEvents({
             onKeyDown={event => event.stopPropagation()}
             onKeyUp={event => event.stopPropagation()}>
             <ResourceEventList
-                events={events}
+                store={store}
                 search={search}
                 onSearchChange={onSearchChange}
                 onSelect={setSelectedEvent}
@@ -62,7 +62,7 @@ export function ResourceEvents({
             {selectedEvent && (
                 <ResourceDetail
                     event={selectedEvent}
-                    previews={events.previews}
+                    previews={store.previews}
                     onBack={() => setSelectedEvent(undefined)}
                 />
             )}

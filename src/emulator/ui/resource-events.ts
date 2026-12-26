@@ -10,7 +10,7 @@ import {
     ResourcePreviews,
 } from "@/emulator/ui/resource-preview";
 
-export class ResourceEvents {
+export class ResourceEventsStore {
     #index = new ResourceIndex();
     readonly previews = new ResourcePreviews(this.#index);
 

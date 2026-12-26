@@ -19,7 +19,7 @@ import {
     type ResourceEventRow,
 } from "@/app/resources/resource-event-rows";
 import {
-    type ResourceEvents,
+    type ResourceEventsStore,
     createResourceEventSearchPredicate,
     formatResourceEventSource,
     formatResourceEventProgram,
@@ -33,13 +33,13 @@ import {initializePict} from "@/pict/pict";
 import "@/app/resources/ResourceEventList.css";
 
 export function ResourceEventList({
-    events,
+    store,
     search,
     onSearchChange,
     onSelect,
     hidden,
 }: {
-    events: ResourceEvents;
+    store: ResourceEventsStore;
     search: string;
     onSearchChange: (value: string) => void;
     onSelect: (event: ResourceLoadEvent) => void;
@@ -50,7 +50,7 @@ export function ResourceEventList({
             console.warn("Could not initialize PICT decoder", error);
         });
     }, []);
-    const snapshot = useSyncExternalStore(events.subscribe, events.getSnapshot);
+    const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
     const resourceEvents = useSearchFilter(
         snapshot.events,
         search,
@@ -63,7 +63,7 @@ export function ResourceEventList({
     const {virtualizer, scrollRef, items} = useResourceEventsVirtualizer(rows);
     useLayoutEffect(() => {
         virtualizer.scrollToEnd();
-    }, [events, search, virtualizer]);
+    }, [store, search, virtualizer]);
     return (
         <div
             className={classNames("ResourceEventList", {
@@ -126,7 +126,7 @@ export function ResourceEventList({
                                     style={{top: item.start}}>
                                     <ResourceEvent
                                         event={row.event}
-                                        previews={events.previews}
+                                        previews={store.previews}
                                         onSelect={onSelect}
                                     />
                                 </li>
@@ -145,7 +145,7 @@ function ResourceEventsHeader({
     onSearchChange,
     filteredCount,
 }: {
-    snapshot: ReturnType<ResourceEvents["getSnapshot"]>;
+    snapshot: ReturnType<ResourceEventsStore["getSnapshot"]>;
     search: string;
     onSearchChange: (value: string) => void;
     filteredCount: number;

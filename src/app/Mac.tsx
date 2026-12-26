@@ -1229,7 +1229,7 @@ export default function Mac({
                     <DrawersContainer placement="right">
                         {emulatorRef.current?.resources && (
                             <MacResources
-                                events={emulatorRef.current.resources}
+                                store={emulatorRef.current.resources}
                             />
                         )}
                         {emulatorRef.current?.log && (

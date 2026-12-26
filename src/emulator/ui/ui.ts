@@ -89,7 +89,7 @@ import {stringToArrayBuffer} from "@/lib/strings";
 import {type EmulatorSettings} from "@/emulator/ui/settings";
 import {createScrnResourceOverlays} from "@/emulator/ui/scrn-resource-overlay";
 import {createBeOSScreenSettingsOverlays} from "@/emulator/ui/beos-screen-settings-overlay";
-import {ResourceEvents} from "@/emulator/ui/resource-events";
+import {ResourceEventsStore} from "@/emulator/ui/resource-events";
 
 export type EmulatorConfig = {
     machine: MachineDef;
@@ -167,7 +167,7 @@ export type EmulatorFallbackCommandSender = (
 
 export class Emulator {
     readonly log?: EmulatorLog;
-    readonly resources?: ResourceEvents;
+    readonly resources?: ResourceEventsStore;
     readonly stats = new EmulatorStatsStore();
 
     #config: EmulatorConfig;
@@ -216,7 +216,7 @@ export class Emulator {
             config.flags.resEdit &&
             emulatorSupportsResEdit(config.machine.emulatorType)
         ) {
-            this.resources = new ResourceEvents();
+            this.resources = new ResourceEventsStore();
         }
         if (config.flags.debugLog) {
             this.log = new EmulatorLog(config.machine.emulatorType);
