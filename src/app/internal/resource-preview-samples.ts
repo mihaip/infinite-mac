@@ -78,6 +78,21 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         ]),
     },
     {
+        id: "code-traps",
+        label: "68K Toolbox traps (CODE)",
+        type: "CODE",
+        resourceId: 1,
+        data: Uint8Array.from([
+            ...words(0, 1),
+            ...words(0x4e56, 0xfff0), // LINK A6,#-16
+            ...words(0x2f2e, 8, 0x3f3c, 12),
+            ...words(0x486e, 0xfff8, 0x486e, 0xfffc, 0x486e, 0xfff0),
+            ...words(0xa98d), // _GetDItem
+            ...words(0x2f2e, 0xfffc, 0x4267, 0xa95d), // _HiliteControl
+            ...words(0x4e5e, 0x4e75),
+        ]),
+    },
+    {
         id: "code-far",
         label: "Far segment (CODE)",
         type: "CODE",

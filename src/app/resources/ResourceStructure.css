@@ -38,10 +38,6 @@
     border: 1px solid #000;
 }
 
-.ResourceStructure-Field:enabled {
-    cursor: pointer;
-}
-
 .ResourceStructure-Field:enabled:hover {
     background: #f3f3f3;
 }

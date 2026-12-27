@@ -12,6 +12,7 @@ type ResourcePreviewer =
       }
     | {
           type: "react";
+          supports?: (event: ResourceLoadEvent) => boolean;
           generator: ResourcePreviewerGenerator<ResourceReactPreview>;
       };
 
@@ -31,12 +32,12 @@ type ResourcePreviewContext = {
 export function registerResourcePreviewer(
     type: string,
     previewer: ResourcePreviewer
-) {
+): void {
     previewers.set(type, previewer);
 }
 
 export function hasResourcePreview(event: ResourceLoadEvent): boolean {
-    return previewers.has(event.type);
+    return !!previewerForEvent(event);
 }
 
 export function hasResourceBitmapPreview({type}: {type: string}): boolean {
@@ -57,7 +58,7 @@ export class ResourcePreviews {
         ) {
             return cached;
         }
-        const previewer = previewers.get(event.type);
+        const previewer = previewerForEvent(event);
         if (!previewer) {
             throw new Error(
                 `Resource type ${event.type} does not have a previewer registered`
@@ -135,6 +136,18 @@ export type ResourcePreviewImage = {
 };
 
 const previewers = new Map<string, ResourcePreviewer>();
+
+function previewerForEvent(event: ResourceLoadEvent) {
+    const previewer = previewers.get(event.type);
+    if (
+        previewer?.type === "react" &&
+        previewer.supports &&
+        !previewer.supports(event)
+    ) {
+        return undefined;
+    }
+    return previewer;
+}
 
 function generatePreview(
     event: ResourceLoadEvent,

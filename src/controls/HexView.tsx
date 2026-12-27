@@ -20,7 +20,7 @@ import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {ByteOffset} from "@/controls/ByteOffset";
 import {Placard} from "@/controls/Placard";
-import {pluralize} from "@/lib/strings";
+import {bytesToHexText, HEX_BYTES, pluralize} from "@/lib/strings";
 import "@/controls/Input.css";
 import "@/controls/HexView.css";
 
@@ -127,7 +127,7 @@ function HexViewRow({
                 className="HexView-Hex"
                 data-column="hex"
                 data-offset={offset}>
-                {hexText(bytes)}
+                {bytesToHexText(bytes)}
             </span>
             <span
                 className="HexView-Ascii"
@@ -672,13 +672,6 @@ function hexPosition(byte: number): number {
     return byte * 2 + Math.floor(byte / 2);
 }
 
-function hexText(bytes: Uint8Array): string {
-    return Array.from(
-        bytes,
-        (byte, i) => `${i && i % 2 === 0 ? " " : ""}${HEX_BYTES[byte]}`
-    ).join("");
-}
-
 function asciiText(bytes: Uint8Array): string {
     return Array.from(bytes, byte =>
         byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : "."
@@ -727,7 +720,3 @@ const HEX_GROUP_CHARS = 5;
 
 const MAX_DRAG_SCROLL_STEP = 24;
 const DRAG_THRESHOLD = 2;
-
-const HEX_BYTES = Array.from({length: 256}, (_, byte) =>
-    byte.toString(16).toUpperCase().padStart(2, "0")
-);

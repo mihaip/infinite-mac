@@ -1,9 +1,9 @@
-import {bytes, i16, i32, u16, u32} from "@/lib/binary";
+import {BinaryReader, bytes, i16, i32, u16, u32} from "@/lib/binary";
 import {
     byteCount,
     hex,
     reference,
-    type FieldReader,
+    FieldReader,
 } from "@/emulator/common/toolbox/resources/fields";
 import {formatByteSize} from "@/lib/strings";
 
@@ -16,13 +16,30 @@ import {formatByteSize} from "@/lib/strings";
 export function readCodeFields(r: FieldReader, resourceId: number): void {
     if (resourceId === 0) {
         readCodeZero(r);
-    } else if (r.peek(u16) === FAR_MODEL_MARKER) {
-        readFarSegment(r);
     } else {
-        r.read("Jump table offset", u16, hex);
-        r.read("Jump table entry count", u16);
-        if (r.remaining) r.read("Machine code", bytes(r.remaining), byteCount);
+        readSegment(r);
     }
+}
+
+/** A nonzero CODE segment, excluding its header and relocation tables. */
+export function codeSegment(data: Uint8Array): {
+    offset: number;
+    data: Uint8Array;
+} {
+    // TODO: Separate segment parsing from field formatting so the preview
+    // can reuse the layout without building and discarding Structure fields.
+    return readSegment(new FieldReader(data));
+}
+
+/**
+ * Accelerated and fat definitions start with a routine descriptor.
+ * Mac OS Runtime Architectures, chapter 7, figures 7-1 and 7-2, and
+ * Traps.h, _MixedModeMagic.
+ */
+export function isClassicDefinition(data: Uint8Array): boolean {
+    return (
+        data.length >= 2 && new BinaryReader(data).u16() !== MIXED_MODE_MAGIC
+    );
 }
 
 function readCodeZero(r: FieldReader): void {
@@ -72,7 +89,13 @@ function readJumpTableEntry(r: FieldReader, far: boolean): string {
     return `CODE ${segment} · ${hex(offset)}`;
 }
 
-function readFarSegment(r: FieldReader): void {
+function readSegment(r: FieldReader) {
+    if (r.peek(u16) !== FAR_MODEL_MARKER) {
+        r.read("Jump table offset", u16, hex);
+        r.read("Jump table entry count", u16);
+        return readMachineCode(r, r.remaining);
+    }
+
     r.read("Far segment marker", u16, hex);
     r.read("Reserved", u16, hex);
     r.read("Near jump table offset from A5", i32);
@@ -87,8 +110,7 @@ function readFarSegment(r: FieldReader): void {
 
     const end = r.position + r.remaining;
     const codeEnd = a5Relocations || segmentRelocations || end;
-    if (codeEnd > r.position)
-        r.read("Machine code", bytes(codeEnd - r.position), byteCount);
+    const code = readMachineCode(r, codeEnd - r.position);
     if (a5Relocations) {
         r.seek(a5Relocations);
         r.read(
@@ -101,8 +123,21 @@ function readFarSegment(r: FieldReader): void {
         r.seek(segmentRelocations);
         r.read("Segment-relative relocations", bytes(r.remaining), byteCount);
     }
+    return code;
 }
 
+function readMachineCode(r: FieldReader, length: number) {
+    const offset = r.position;
+    if (length < 0 || length > r.remaining) {
+        throw new Error("Invalid CODE segment relocation offset");
+    }
+    const data = length
+        ? r.read("Machine code", bytes(length), byteCount)
+        : new Uint8Array();
+    return {offset, data};
+}
+
+const MIXED_MODE_MAGIC = 0xaafe;
 const JUMP_TABLE_ENTRY_SIZE = 8;
 const FAR_MODEL_MARKER = 0xffff;
 const FAR_JUMP_TABLE_MARKER = 0x0000ffff;

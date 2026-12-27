@@ -11,6 +11,7 @@ import {
     STANDARD_ICON_TYPES,
 } from "@/emulator/common/toolbox/resources/icons";
 import "@/app/resources/ResourcePreview.css";
+import {isClassicDefinition} from "@/emulator/common/toolbox/resources/code";
 import {decodeCursor} from "@/emulator/common/toolbox/resources/cursors";
 import {
     decodePatterns,
@@ -21,6 +22,7 @@ import {decodePict} from "@/pict/pict";
 import {ResourceIcon} from "@/app/resources/ResourceIcon";
 import {ImageWell} from "@/controls/ImageWell";
 import {useResourcePreview} from "@/app/resources/useResourcePreview";
+import {createCodePreview} from "@/app/resources/ResourceCodePreview";
 import {createSoundPreview} from "@/app/resources/ResourceSoundPreview";
 
 export function ResourcePreview({
@@ -220,6 +222,19 @@ registerResourcePreviewer("snd ", {
     type: "react",
     generator: createSoundPreview,
 });
+
+registerResourcePreviewer("CODE", {
+    type: "react",
+    supports: event => event.resourceId !== 0,
+    generator: createCodePreview,
+});
+for (const type of ["CDEF", "WDEF", "MDEF", "LDEF"]) {
+    registerResourcePreviewer(type, {
+        type: "react",
+        supports: event => isClassicDefinition(event.data),
+        generator: createCodePreview,
+    });
+}
 
 function ResourcePreviewError({message}: {message: string}) {
     return (

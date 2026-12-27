@@ -61,6 +61,15 @@ fi
 
 # Check the linked JS for missing dependencies before importing any files.
 lint_emulator "${EMULATOR_DIR}/${EMULATOR}${JS_EXTENSION}" || exit $?
+if [ "$EMULATOR" = "snow" ]; then
+    if [ ! -f "${EMULATOR_DIR}/disasm.wasm" ] || [ ! -f "${EMULATOR_DIR}/disasm.js" ]; then
+        echo "Rebuild snow_frontend_im to include the 68K disassembler."
+        exit 1
+    fi
+    lint_emulator "${EMULATOR_DIR}/disasm.js" || exit $?
+    mkdir -p "${SRC_DIR}/disasm/generated" || exit $?
+    cp "${EMULATOR_DIR}"/disasm.{js,wasm} "${SRC_DIR}/disasm/generated/" || exit $?
+fi
 
 mkdir -p "${EMULATOR_DESTINATION_DIR}"
 # Build output

@@ -106,6 +106,7 @@ ln -s ../../scripts/pre-commit.sh .git/hooks/pre-commit
         - `common/`: shared types/utilities used by both UI and worker sides.
             - `toolbox/`: low-level utilities for interacting with the guest Classic Mac OS Toolbox data structures and memory model
     - `stuffit/`: utilities for decoding StuffIt archives, see [its README](src/stuffit/README.md) for details.
+    - `disasm/`: standalone 68K disassembly using Snow, including Macintosh trap names. See [its README](src/disasm/README.md) for API and build details.
     - `pict/`: standalone PICT image decoding to RGBA pixels, used by resource previews; see [its README](src/pict/README.md) for API and build details.
     - `Data/`: support data files, including ROMs and disk manifests (generated via `import-disks`)
     - `Images/` and `Fonts/`: bundled assets and manifests (ROMs, disk manifests, UI art, fonts).
@@ -227,7 +228,7 @@ cd /snow
 cargo build -r -p snow_frontend_im --target wasm32-unknown-emscripten
 ```
 
-Once it has built, use `npm run import-emulator snow` from the host to update the files in `src/emulator`.
+This builds both the emulator and the [standalone 68K disassembler](src/disasm/README.md). Run `npm run import-emulator snow` from the host to update the files in `src/emulator` and `src/disasm/generated`.
 
 ### Building the decoders
 

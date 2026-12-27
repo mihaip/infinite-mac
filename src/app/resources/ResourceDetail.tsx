@@ -1,4 +1,4 @@
-import {useMemo, useRef, type ReactNode} from "react";
+import {useCallback, useMemo, useRef, type ReactNode} from "react";
 import {useToast} from "@/lib/toast";
 import {Button} from "@/controls/Button";
 import {Select} from "@/controls/Select";
@@ -17,6 +17,7 @@ import {
 } from "@/app/resources/ResourcePreview";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {formatByteSize} from "@/lib/strings";
+import {ResourceByteSelectionProvider} from "@/app/resources/useResourceByteSelection";
 import {useResourcePreview} from "@/app/resources/useResourcePreview";
 import {
     formatResourceEventProgram,
@@ -40,6 +41,9 @@ export function ResourceDetail({
 }) {
     const appearance = useAppearance();
     const hexView = useRef<HexViewHandle>(null);
+    const selectBytes = useCallback((offset: number, length: number) => {
+        hexView.current!.selectBytes(offset, length);
+    }, []);
     const timestamp = new Date(event.timestamp);
     const structure = useMemo(() => resourceStructure(event), [event]);
     const typeDescription = RESOURCE_TYPE_DESCRIPTIONS[event.type];
@@ -77,38 +81,37 @@ export function ResourceDetail({
                         </time>
                     </dd>
                 </dl>
-                {hasResourcePreview(event) && (
-                    <ResourceDetailSection
-                        title="Preview"
-                        action={
-                            <>
-                                <ResourcePreviewMetadata
-                                    event={event}
-                                    store={store}
-                                />
-                                <ResourcePreviewActions
-                                    event={event}
-                                    store={store}
-                                />
-                            </>
-                        }>
-                        <ResourcePreview event={event} store={store} />
-                    </ResourceDetailSection>
-                )}
-                {structure && (
-                    <ResourceDetailSection
-                        title="Structure"
-                        className="ResourceDetail-Structure">
-                        <ResourceStructure
-                            {...structure}
-                            event={event}
-                            store={store}
-                            onSelect={(offset, length) =>
-                                hexView.current!.selectBytes(offset, length)
-                            }
-                        />
-                    </ResourceDetailSection>
-                )}
+                <ResourceByteSelectionProvider value={selectBytes}>
+                    {hasResourcePreview(event) && (
+                        <ResourceDetailSection
+                            title="Preview"
+                            action={
+                                <>
+                                    <ResourcePreviewMetadata
+                                        event={event}
+                                        store={store}
+                                    />
+                                    <ResourcePreviewActions
+                                        event={event}
+                                        store={store}
+                                    />
+                                </>
+                            }>
+                            <ResourcePreview event={event} store={store} />
+                        </ResourceDetailSection>
+                    )}
+                    {structure && (
+                        <ResourceDetailSection
+                            title="Structure"
+                            className="ResourceDetail-Structure">
+                            <ResourceStructure
+                                {...structure}
+                                event={event}
+                                store={store}
+                            />
+                        </ResourceDetailSection>
+                    )}
+                </ResourceByteSelectionProvider>
                 <ResourceDetailSection
                     title="Raw"
                     className="ResourceDetail-Raw"

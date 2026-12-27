@@ -10,6 +10,7 @@ import {
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
 import {ResourceThumbnail} from "@/app/resources/ResourcePreview";
+import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
 import {registerResourceStructure} from "@/emulator/ui/resource-structure";
 import {hasResourceBitmapPreview} from "@/emulator/ui/resource-preview";
 import {
@@ -111,13 +112,11 @@ export function ResourceStructure({
     warning,
     event,
     store,
-    onSelect,
 }: {
     fields: ResourceField[];
     warning?: string;
     event: ResourceLoadEvent;
     store: ResourceEventsStore;
-    onSelect: (offset: number, length: number) => void;
 }) {
     const appearance = useAppearance();
     return (
@@ -135,7 +134,6 @@ export function ResourceStructure({
                 fields={fields}
                 event={event}
                 store={store}
-                onSelect={onSelect}
                 depth={0}
             />
         </div>
@@ -146,15 +144,14 @@ function ResourceFields({
     fields,
     event,
     store,
-    onSelect,
     depth,
 }: {
     fields: ResourceField[];
     event: ResourceLoadEvent;
     store: ResourceEventsStore;
-    onSelect: (offset: number, length: number) => void;
     depth: number;
 }) {
+    const selectBytes = useResourceByteSelection();
     return (
         <div style={{"--indent": `${depth * 16}px`} as CSSProperties}>
             {fields.map(
@@ -167,7 +164,7 @@ function ResourceFields({
                             key={index}
                             className="ResourceStructure-Field"
                             disabled={!length}
-                            onClick={() => onSelect(offset, length)}
+                            onClick={() => selectBytes(offset, length)}
                             title={`Byte ${offset} · ${formatByteSize(length)}`}>
                             <ByteOffset offset={offset} />
                             <strong>{name}</strong>
@@ -201,7 +198,6 @@ function ResourceFields({
                                 fields={children}
                                 event={event}
                                 store={store}
-                                onSelect={onSelect}
                                 depth={depth + 1}
                             />
                         </DisclosureTriangle>

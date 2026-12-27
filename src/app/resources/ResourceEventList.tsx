@@ -28,6 +28,7 @@ import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {useVirtualizedList} from "@/lib/useVirtualizedList";
 import {useSearchFilter} from "@/lib/search";
 import {formatByteSize, pluralize} from "@/lib/strings";
+import {initializeDisassembler} from "@/disasm/disasm";
 import {initializePict} from "@/pict/pict";
 import "@/app/resources/ResourceEventList.css";
 
@@ -47,6 +48,9 @@ export function ResourceEventList({
     useEffect(() => {
         void initializePict().catch(error => {
             console.warn("Could not initialize PICT decoder", error);
+        });
+        void initializeDisassembler().catch(error => {
+            console.warn("Could not initialize 68K disassembler", error);
         });
     }, []);
     const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);

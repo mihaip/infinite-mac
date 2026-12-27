@@ -28,6 +28,7 @@ export default defineConfig(() => {
                 "src/emulator/worker/emscripten/*.js",
                 "src/stuffit/generated/**",
                 "src/pict/generated/**",
+                "src/disasm/generated/**",
             ],
             rules: {
                 "no-case-declarations": "error",
@@ -178,6 +179,7 @@ export default defineConfig(() => {
                 "src/emulator/worker/emscripten/*.js",
                 "src/stuffit/generated/**",
                 "src/pict/generated/**",
+                "src/disasm/generated/**",
                 "src/Data/*.json",
             ],
         },

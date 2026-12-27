@@ -38,3 +38,13 @@ export function replacePlaceholders(
     }
     return str;
 }
+export function bytesToHexText(bytes: Uint8Array): string {
+    return Array.from(
+        bytes,
+        (byte, i) => `${i && i % 2 === 0 ? " " : ""}${HEX_BYTES[byte]}`
+    ).join("");
+}
+
+export const HEX_BYTES = Array.from({length: 256}, (_, byte) =>
+    byte.toString(16).toUpperCase().padStart(2, "0")
+);
