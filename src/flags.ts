@@ -6,5 +6,5 @@ export function isResEditModeLaunched() {
     if (cookieSource !== undefined && parse(cookieSource).resEdit === "true") {
         return true;
     }
-    return false;
+    return true;
 }
