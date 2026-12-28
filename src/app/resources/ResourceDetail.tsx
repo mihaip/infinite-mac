@@ -265,10 +265,10 @@ function ResourcePreviewDownloadActions({
             className="ResourceDetail-Actions"
             noLabel
             value=""
-            onChange={() => {
+            onChange={async () => {
                 try {
                     saveAs(
-                        download.getBlob(),
+                        await download.getBlob(),
                         `${resourceFileName(event)}.${download.extension}`
                     );
                     showToast(`${download.label} downloaded.`);

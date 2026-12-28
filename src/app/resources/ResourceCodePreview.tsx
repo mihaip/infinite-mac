@@ -5,6 +5,7 @@ import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection
 import {ByteOffset} from "@/controls/ByteOffset";
 import {FixedHeightRows, useFixedHeightRows} from "@/controls/FixedHeightRows";
 import {bytesToHexText} from "@/lib/strings";
+import {assemblyListing, trapComment} from "@/disasm/assembly";
 import {
     disassemble68k,
     type Disassembly,
@@ -18,13 +19,49 @@ import "@/app/resources/ResourceCodePreview.css";
 export function createCodePreview(
     event: ResourceLoadEvent
 ): ResourceReactPreview {
-    // The event list also creates previews for thumbnails. Only disassemble
-    // when the detail view actually mounts.
-    return {element: <ResourceCodePreview key={event.id} event={event} />};
+    let disassembly: Disassembly | undefined;
+    function getDisassembly(signal?: AbortSignal) {
+        if (disassembly) return disassembly;
+        const segment =
+            event.type === "CODE"
+                ? codeSegment(event.data)
+                : {data: event.data, offset: 0};
+        const result = disassemble68k(segment.data, segment.offset, signal);
+        if (result instanceof Promise) {
+            return result.then(value => (disassembly = value));
+        }
+        return (disassembly = result);
+    }
+    return {
+        element: (
+            <ResourceCodePreview
+                key={event.id}
+                event={event}
+                getDisassembly={getDisassembly}
+            />
+        ),
+        download: {
+            label: "Disassembly",
+            extension: "s",
+            async getBlob() {
+                return assemblyListing(await getDisassembly(), event.data);
+            },
+        },
+    };
 }
 
-function ResourceCodePreview({event}: {event: ResourceLoadEvent}) {
-    const result = useDisassembly(event);
+type GetDisassembly = (
+    signal?: AbortSignal
+) => Disassembly | Promise<Disassembly>;
+
+function ResourceCodePreview({
+    event,
+    getDisassembly,
+}: {
+    event: ResourceLoadEvent;
+    getDisassembly: GetDisassembly;
+}) {
+    const result = useDisassembly(event, getDisassembly);
     if (!result) return <div>Disassembling…</div>;
     if (typeof result === "string") return <div>{result}</div>;
     if (!result.length) return <div>No machine code</div>;
@@ -108,7 +145,7 @@ function Instruction({row}: {row: DisassemblyRow}) {
                     _{trap.name}
                 </strong>
                 <span className="ResourceCodePreview-Comment">
-                    {trap.kind === "toolbox" ? "; TB trap" : "; OS trap"}
+                    ; {trapComment(trap)}
                 </span>
             </span>
         );
@@ -123,18 +160,17 @@ function Instruction({row}: {row: DisassemblyRow}) {
     );
 }
 
-function useDisassembly(event: ResourceLoadEvent) {
+function useDisassembly(
+    event: ResourceLoadEvent,
+    getDisassembly: GetDisassembly
+): Disassembly | string | undefined {
     const [result, setResult] = useState<Disassembly | string>();
     // If the drawer has preloaded Snow, show rows before the first paint.
     useLayoutEffect(() => {
         const controller = new AbortController();
         const {signal} = controller;
         async function load() {
-            const segment =
-                event.type === "CODE"
-                    ? codeSegment(event.data)
-                    : {data: event.data, offset: 0};
-            const result = disassemble68k(segment.data, segment.offset, signal);
+            const result = getDisassembly(signal);
             const disassembly =
                 result instanceof Promise ? await result : result;
             if (!signal.aborted) setResult(disassembly);
@@ -151,7 +187,7 @@ function useDisassembly(event: ResourceLoadEvent) {
             }
         });
         return () => controller.abort();
-    }, [event]);
+    }, [event, getDisassembly]);
     return result;
 }
 

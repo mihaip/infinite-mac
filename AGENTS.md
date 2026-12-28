@@ -47,6 +47,8 @@ Infinite Mac is a web-based multi-emulator platform for running classic Macintos
 
 - Add explicit return types to exported functions, except React components whose return type is implied.
 - Break long interpolated strings and compound expressions into descriptive local variables instead of embedding multiple lookups and conditionals in one line.
+- Simple guard clauses can return on the same line as the condition. For non-trivial returns, use braces and put the return on its own line.
+- Separate logical blocks with blank lines and use brief inline comments to explain subtle logic.
 
 ### React and UI
 

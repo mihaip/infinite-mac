@@ -123,7 +123,7 @@ export type ResourceReactPreview = {
 };
 
 export type ResourcePreviewDownload = {
-    getBlob: () => Blob;
+    getBlob: () => Blob | Promise<Blob>;
     extension: string;
     label: string;
 };
