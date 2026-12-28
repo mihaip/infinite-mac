@@ -87,21 +87,11 @@
 .ResourceDetail-Contents > .ResourceDetail-Raw {
     display: flex;
     flex-direction: column;
-    flex: 1 1 0;
+    /* Share spare space up to each section's content height. In a short
+       drawer, let the drawer scroll before either view loses its last rows. */
+    flex: 1 0 128px;
     min-height: 0;
-}
-
-.ResourceDetail-Contents > .ResourceDetail-Structure {
-    min-height: 64px;
     max-height: max-content;
-}
-
-.ResourceDetail-Contents > .ResourceDetail-Raw {
-    min-height: 260px;
-}
-
-.ResourceDetail-Raw .HexView {
-    flex: 1;
 }
 
 .ResourceDetail-SectionHeader {

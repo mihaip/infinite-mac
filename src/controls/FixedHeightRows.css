@@ -1,0 +1,10 @@
+.FixedHeightRows {
+    /* Clip overscan without creating a scroll container between the
+       sticky window and the scroller. */
+    overflow-y: clip;
+    overflow-anchor: none;
+}
+
+.FixedHeightRows-Window {
+    position: sticky;
+}

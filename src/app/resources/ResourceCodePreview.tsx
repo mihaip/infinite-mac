@@ -1,15 +1,15 @@
-import {useLayoutEffect, useRef, useState} from "react";
-import {useVirtualizer, type VirtualItem} from "@tanstack/react-virtual";
+import {useLayoutEffect, useState} from "react";
+import classNames from "classnames";
+import {useAppearance} from "@/controls/Appearance";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
 import {ByteOffset} from "@/controls/ByteOffset";
+import {FixedHeightRows, useFixedHeightRows} from "@/controls/FixedHeightRows";
 import {bytesToHexText} from "@/lib/strings";
 import {disassemble68k, type DisassemblyRow} from "@/disasm/disasm";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {codeSegment} from "@/emulator/common/toolbox/resources/code";
 import {type ResourceReactPreview} from "@/emulator/ui/resource-preview";
 import "@/app/resources/ResourceCodePreview.css";
-import classNames from "classnames";
-import {useAppearance} from "@/controls/Appearance";
 
 export function createCodePreview(
     event: ResourceLoadEvent
@@ -29,12 +29,13 @@ function ResourceCodePreview({event}: {event: ResourceLoadEvent}) {
 
 function Disassembly({rows, data}: {rows: DisassemblyRow[]; data: Uint8Array}) {
     const appearance = useAppearance();
-    const scroller = useRef<HTMLDivElement>(null);
-    // oxlint-disable-next-line react/incompatible-library
-    const virtualizer = useVirtualizer({
-        count: rows.length,
-        getScrollElement: () => scroller.current,
-        estimateSize: () => ROW_HEIGHT,
+    const {
+        scrollerRef,
+        rows: visibleRows,
+        layout,
+    } = useFixedHeightRows({
+        items: rows,
+        rowHeight: ROW_HEIGHT,
     });
     return (
         <div
@@ -44,33 +45,20 @@ function Disassembly({rows, data}: {rows: DisassemblyRow[]; data: Uint8Array}) {
                 "Input-Flush",
                 `Input-${appearance}`
             )}
-            ref={scroller}
+            ref={scrollerRef}
             tabIndex={0}>
-            <div
+            <FixedHeightRows
                 className="ResourceCodePreview-Rows"
-                style={{height: virtualizer.getTotalSize()}}>
-                {virtualizer.getVirtualItems().map(item => (
-                    <InstructionRow
-                        key={item.key}
-                        item={item}
-                        row={rows[item.index]}
-                        data={data}
-                    />
+                layout={layout}>
+                {visibleRows.map(index => (
+                    <InstructionRow key={index} row={rows[index]} data={data} />
                 ))}
-            </div>
+            </FixedHeightRows>
         </div>
     );
 }
 
-function InstructionRow({
-    item,
-    row,
-    data,
-}: {
-    item: VirtualItem;
-    row: DisassemblyRow;
-    data: Uint8Array;
-}) {
+function InstructionRow({row, data}: {row: DisassemblyRow; data: Uint8Array}) {
     const selectBytes = useResourceByteSelection();
     const {offset, length} = row;
     const bytes = data.subarray(offset, offset + length);
@@ -79,7 +67,7 @@ function InstructionRow({
             type="button"
             className="ResourceCodePreview-Row"
             onClick={() => selectBytes(offset, length)}
-            style={{top: item.start, height: item.size}}>
+            style={{height: ROW_HEIGHT}}>
             <ByteOffset offset={offset} />
             <Instruction row={row} />
             <span className="ResourceCodePreview-Bytes">

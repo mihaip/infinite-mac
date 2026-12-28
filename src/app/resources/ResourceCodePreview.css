@@ -8,12 +8,10 @@
 }
 
 .ResourceCodePreview-Rows {
-    position: relative;
     min-width: 56ch;
 }
 
 .ResourceCodePreview-Row {
-    position: absolute;
     display: grid;
     grid-template-columns: 8ch minmax(8ch, max-content) minmax(
             max-content,

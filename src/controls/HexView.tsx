@@ -1,7 +1,9 @@
 import {
     forwardRef,
+    useCallback,
     useImperativeHandle,
     useLayoutEffect,
+    useMemo,
     useRef,
     useState,
     type ClipboardEvent,
@@ -11,14 +13,10 @@ import {
     type PointerEvent,
     type RefObject,
 } from "react";
-import {
-    observeElementOffset,
-    useVirtualizer,
-    type VirtualItem,
-} from "@tanstack/react-virtual";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {ByteOffset} from "@/controls/ByteOffset";
+import {FixedHeightRows, useFixedHeightRows} from "@/controls/FixedHeightRows";
 import {Placard} from "@/controls/Placard";
 import {bytesToHexText, HEX_BYTES, pluralize} from "@/lib/strings";
 import "@/controls/Input.css";
@@ -34,14 +32,8 @@ export const HexView = forwardRef(function HexView(
     ref: ForwardedRef<HexViewHandle>
 ) {
     const appearance = useAppearance();
-    const {
-        scrollerRef,
-        bytesPerRow,
-        rows,
-        scrollHeight,
-        scrollAdjustment,
-        scale,
-    } = useHexViewLayout(data);
+    const {scrollerRef, bytesPerRow, rows, layout, scale} =
+        useHexViewLayout(data);
     const {selection, handlers, selectBytes} = useHexViewSelection({
         data,
         scrollerRef,
@@ -79,21 +71,16 @@ export const HexView = forwardRef(function HexView(
                 tabIndex={0}
                 {...handlers}>
                 {data.length ? (
-                    <div
-                        className="HexView-Rows"
-                        style={{height: scrollHeight}}>
-                        {/* Extend the gutter background for the full height */}
-                        <ByteOffset className="HexView-Gutter" />
-                        {rows.map(row => (
+                    <FixedHeightRows className="HexView-Rows" layout={layout}>
+                        {rows.map(index => (
                             <HexViewRow
-                                key={row.key}
+                                key={index}
                                 data={data}
-                                row={row}
+                                index={index}
                                 bytesPerRow={bytesPerRow}
-                                scrollAdjustment={scrollAdjustment}
                             />
                         ))}
-                    </div>
+                    </FixedHeightRows>
                 ) : (
                     <p className="HexView-Empty">No data</p>
                 )}
@@ -105,23 +92,20 @@ export const HexView = forwardRef(function HexView(
 
 function HexViewRow({
     data,
-    row,
+    index,
     bytesPerRow,
-    scrollAdjustment,
 }: {
     data: Uint8Array;
-    row: VirtualItem;
+    index: number;
     bytesPerRow: number;
-    scrollAdjustment: number;
 }) {
-    const offset = row.index * bytesPerRow;
+    const offset = index * bytesPerRow;
     const bytes = data.subarray(offset, offset + bytesPerRow);
     return (
         <div
             className={classNames("HexView-Row", {
-                "HexView-Row-Alternate": row.index % 2 === 1,
-            })}
-            style={{top: row.start + scrollAdjustment}}>
+                "HexView-Row-Alternate": index % 2 === 1,
+            })}>
             <ByteOffset offset={offset} />
             <span
                 className="HexView-Hex"
@@ -191,115 +175,37 @@ function HexSelectionStatus({
     );
 }
 
+/** Reflow the hex grid without losing the first visible byte. */
 function useHexViewLayout(data: Uint8Array) {
-    const scrollerRef = useRef<HTMLDivElement>(null);
-    const [bytesPerRow, setBytesPerRow] = useState(16);
-    const rowCount = Math.ceil(data.length / bytesPerRow);
-    const reportOffset = useRef<() => void>();
-    const resizeAnchorByte = useRef<number>();
-    const viewportHeight = useRef<number>();
-
-    // oxlint-disable-next-line react/incompatible-library
-    const virtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
-        count: rowCount,
-        getScrollElement: () => scrollerRef.current,
-        estimateSize: () => ROW_HEIGHT,
-        overscan: 4,
-        observeElementOffset(instance, onOffset) {
-            const report = (offset: number, scrolling: boolean) => {
-                const scroller = instance.scrollElement!;
-                // Resizing can clamp scrollTop before ResizeObserver runs.
-                // Preserve the previous logical offset until it restores the
-                // anchor.
-                if (
-                    viewportHeight.current !== undefined &&
-                    viewportHeight.current !== scroller.clientHeight
-                ) {
-                    return;
-                }
-                onOffset(
-                    offset * scrollScale(instance.options.count, scroller),
-                    scrolling
-                );
-            };
-            reportOffset.current = () =>
-                report(instance.scrollElement!.scrollTop, false);
-            const unsubscribe = observeElementOffset(instance, report);
-            return () => {
-                reportOffset.current = undefined;
-                unsubscribe?.();
-            };
-        },
-        scrollToFn(offset, {adjustments = 0}, instance) {
-            const scroller = instance.scrollElement;
-            if (scroller) {
-                scroller.scrollTop =
-                    (offset + adjustments) /
-                    scrollScale(instance.options.count, scroller);
-            }
-        },
+    const [bytesPerRow, setBytesPerRow] = useState(8);
+    const onWidthChange = useCallback((width: number) => {
+        setBytesPerRow(width >= FULL_ROW_MIN_WIDTH ? 16 : 8);
+    }, []);
+    // Pair the column count with the hook's last scroll offset. Resizing
+    // back to the original width restores even a partially visible row.
+    const anchoredBytesPerRow = useRef(bytesPerRow);
+    const scrollAnchor = useMemo(
+        () => ({
+            save() {
+                anchoredBytesPerRow.current = bytesPerRow;
+            },
+            restoreRow(firstRow: number) {
+                const previous = anchoredBytesPerRow.current;
+                if (previous === bytesPerRow) return undefined;
+                const firstByte = firstRow * previous;
+                return Math.floor(firstByte / bytesPerRow);
+            },
+        }),
+        [bytesPerRow]
+    );
+    const view = useFixedHeightRows({
+        items: data,
+        rowCount: Math.ceil(data.length / bytesPerRow),
+        rowHeight: ROW_HEIGHT,
+        onWidthChange,
+        scrollAnchor,
     });
-    const rows = virtualizer.getVirtualItems();
-    const totalHeight = rowCount * ROW_HEIGHT;
-    const scrollHeight = Math.min(totalHeight, MAX_SCROLL_HEIGHT);
-    const scale = scrollerRef.current
-        ? scrollScale(rowCount, scrollerRef.current)
-        : 1;
-    const physicalOffset = scrollerRef.current?.scrollTop ?? 0;
-    const scrollOffset = physicalOffset * scale;
-
-    useLayoutEffect(() => {
-        const scroller = scrollerRef.current!;
-        const observer = new ResizeObserver(() => {
-            const nextBytesPerRow =
-                scroller.clientWidth >= FULL_ROW_MIN_WIDTH ? 16 : 8;
-            if (nextBytesPerRow !== bytesPerRow) {
-                // Keep the same bytes in view when the column count changes.
-                resizeAnchorByte.current =
-                    Math.floor((virtualizer.scrollOffset ?? 0) / ROW_HEIGHT) *
-                    bytesPerRow;
-                setBytesPerRow(nextBytesPerRow);
-            } else if (viewportHeight.current !== scroller.clientHeight) {
-                scroller.scrollTop = Math.floor(
-                    (virtualizer.scrollOffset ?? 0) /
-                        scrollScale(rowCount, scroller)
-                );
-            }
-            viewportHeight.current = scroller.clientHeight;
-            reportOffset.current?.();
-        });
-        observer.observe(scroller);
-        return () => observer.disconnect();
-    }, [bytesPerRow, rowCount, virtualizer]);
-
-    useLayoutEffect(() => {
-        resizeAnchorByte.current = undefined;
-        viewportHeight.current = scrollerRef.current!.clientHeight;
-        scrollerRef.current!.scrollTop = 0;
-    }, [data]);
-
-    useLayoutEffect(() => {
-        const scroller = scrollerRef.current!;
-        if (resizeAnchorByte.current !== undefined) {
-            const rowOffset =
-                Math.floor(resizeAnchorByte.current / bytesPerRow) * ROW_HEIGHT;
-            // Rounding down keeps the anchored row visible on a scaled scrollbar.
-            scroller.scrollTop = Math.floor(
-                rowOffset / scrollScale(rowCount, scroller)
-            );
-            resizeAnchorByte.current = undefined;
-        }
-        reportOffset.current?.();
-    }, [bytesPerRow, rowCount, data]);
-
-    return {
-        scrollerRef,
-        bytesPerRow,
-        rows,
-        scrollHeight,
-        scrollAdjustment: physicalOffset - scrollOffset,
-        scale,
-    };
+    return {...view, bytesPerRow};
 }
 
 function useHexViewSelection({
@@ -602,15 +508,15 @@ function useHexViewHighlights({
 }: {
     scrollerRef: RefObject<HTMLDivElement>;
     selection: ByteSelection | undefined;
-    rows: VirtualItem[];
+    rows: number[];
     bytesPerRow: number;
     dataLength: number;
 }) {
     const PRIMARY_HIGHLIGHT = "hex-view-primary";
     const LINKED_HIGHLIGHT = "hex-view-linked";
 
-    // Each pane stays a single text node per row. Paint only the visible
-    // selected ranges, keeping the byte selection independent of recycled rows.
+    // Selection lives in byte offsets. Highlights point to DOM text nodes,
+    // so rebuild them when scrolling replaces the rendered rows.
     useLayoutEffect(() => {
         if (
             !selection ||
@@ -697,23 +603,7 @@ function clamp(value: number, min: number, max: number): number {
     return Math.max(min, Math.min(value, max));
 }
 
-// Browsers cap element heights (WebKit at roughly 16 million pixels). Given
-// up to 64 MB of raw data (RESOURCE_PAYLOAD_BYTE_LIMIT) and 16 bytes per row,
-// we could end up surpassing that (83 million pixels).  Keep the scrollbar
-// within a lower limit while virtual rows retain their byte offsets.
-function scrollScale(rowCount: number, scroller: HTMLDivElement): number {
-    const height = rowCount * ROW_HEIGHT;
-    if (height <= MAX_SCROLL_HEIGHT) {
-        return 1;
-    }
-    return (
-        (height - scroller.clientHeight) /
-        (MAX_SCROLL_HEIGHT - scroller.clientHeight)
-    );
-}
-
 const ROW_HEIGHT = 20;
-const MAX_SCROLL_HEIGHT = 8_000_000;
 const FULL_ROW_MIN_WIDTH = 496;
 
 const HEX_GROUP_CHARS = 5;

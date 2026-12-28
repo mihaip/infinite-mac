@@ -1,15 +1,12 @@
 .HexView.Input {
     display: flex;
     flex-direction: column;
-    min-height: 180px;
     min-width: 0;
     overflow: hidden;
     font: 12px/var(--hex-row-height) monospace;
 }
 
 .HexView-Scroller {
-    flex: 1;
-    min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
     user-select: none;
@@ -18,19 +15,10 @@
 }
 
 .HexView-Rows {
-    position: relative;
-    min-height: 100%;
     min-width: calc(8ch + var(--hex-columns) + var(--ascii-columns) + 32px);
 }
 
-.HexView-Gutter {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-}
-
 .HexView-Row {
-    position: absolute;
     display: grid;
     grid-template-columns: 8ch var(--hex-columns) var(--ascii-columns);
     column-gap: 12px;
