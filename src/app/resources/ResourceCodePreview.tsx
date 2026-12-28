@@ -1,11 +1,15 @@
-import {useLayoutEffect, useState} from "react";
+import {useLayoutEffect, useMemo, useState} from "react";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
 import {ByteOffset} from "@/controls/ByteOffset";
 import {FixedHeightRows, useFixedHeightRows} from "@/controls/FixedHeightRows";
 import {bytesToHexText} from "@/lib/strings";
-import {disassemble68k, type DisassemblyRow} from "@/disasm/disasm";
+import {
+    disassemble68k,
+    type Disassembly,
+    type DisassemblyRow,
+} from "@/disasm/disasm";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {codeSegment} from "@/emulator/common/toolbox/resources/code";
 import {type ResourceReactPreview} from "@/emulator/ui/resource-preview";
@@ -24,19 +28,29 @@ function ResourceCodePreview({event}: {event: ResourceLoadEvent}) {
     if (!result) return <div>Disassembling…</div>;
     if (typeof result === "string") return <div>{result}</div>;
     if (!result.length) return <div>No machine code</div>;
-    return <Disassembly rows={result} data={event.data} />;
+    return <DisassemblyView disassembly={result} data={event.data} />;
 }
 
-function Disassembly({rows, data}: {rows: DisassemblyRow[]; data: Uint8Array}) {
+function DisassemblyView({
+    disassembly,
+    data,
+}: {
+    disassembly: Disassembly;
+    data: Uint8Array;
+}) {
     const appearance = useAppearance();
-    const {
-        scrollerRef,
-        rows: visibleRows,
-        layout,
-    } = useFixedHeightRows({
-        items: rows,
+    const {scrollerRef, rows, layout} = useFixedHeightRows({
+        items: disassembly,
         rowHeight: ROW_HEIGHT,
     });
+    const instructions = useMemo(() => {
+        try {
+            return rows.map(index => disassembly.rowAt(index));
+        } catch (error) {
+            console.error("Could not disassemble rows", rows, error);
+            return null;
+        }
+    }, [disassembly, rows]);
     return (
         <div
             className={classNames(
@@ -47,13 +61,21 @@ function Disassembly({rows, data}: {rows: DisassemblyRow[]; data: Uint8Array}) {
             )}
             ref={scrollerRef}
             tabIndex={0}>
-            <FixedHeightRows
-                className="ResourceCodePreview-Rows"
-                layout={layout}>
-                {visibleRows.map(index => (
-                    <InstructionRow key={index} row={rows[index]} data={data} />
-                ))}
-            </FixedHeightRows>
+            {instructions ? (
+                <FixedHeightRows
+                    className="ResourceCodePreview-Rows"
+                    layout={layout}>
+                    {instructions.map(row => (
+                        <InstructionRow
+                            key={row.offset}
+                            row={row}
+                            data={data}
+                        />
+                    ))}
+                </FixedHeightRows>
+            ) : (
+                <div>Could not disassemble this resource.</div>
+            )}
         </div>
     );
 }
@@ -102,7 +124,7 @@ function Instruction({row}: {row: DisassemblyRow}) {
 }
 
 function useDisassembly(event: ResourceLoadEvent) {
-    const [result, setResult] = useState<DisassemblyRow[] | string>();
+    const [result, setResult] = useState<Disassembly | string>();
     // If the drawer has preloaded Snow, show rows before the first paint.
     useLayoutEffect(() => {
         const controller = new AbortController();
@@ -113,8 +135,9 @@ function useDisassembly(event: ResourceLoadEvent) {
                     ? codeSegment(event.data)
                     : {data: event.data, offset: 0};
             const result = disassemble68k(segment.data, segment.offset, signal);
-            const rows = result instanceof Promise ? await result : result;
-            if (!signal.aborted) setResult(rows);
+            const disassembly =
+                result instanceof Promise ? await result : result;
+            if (!signal.aborted) setResult(disassembly);
         }
         void load().catch(error => {
             if (!signal.aborted) {
