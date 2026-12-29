@@ -1,11 +1,13 @@
-import {useLayoutEffect, useMemo, useState} from "react";
+import {useLayoutEffect, useMemo, useState, type RefCallback} from "react";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
+import {Select} from "@/controls/Select";
 import {ByteOffset} from "@/controls/ByteOffset";
 import {FixedHeightRows, useFixedHeightRows} from "@/controls/FixedHeightRows";
+import {lowerBound} from "@/lib/arrays";
 import {bytesToHexText} from "@/lib/strings";
-import {assemblyListing, trapComment} from "@/disasm/assembly";
+import {assemblyListing, branchLabel, trapComment} from "@/disasm/assembly";
 import {
     disassemble68k,
     type Disassembly,
@@ -76,18 +78,42 @@ function DisassemblyView({
     data: Uint8Array;
 }) {
     const appearance = useAppearance();
-    const {scrollerRef, rows, layout} = useFixedHeightRows({
-        items: disassembly,
+    const preview = useMemo(
+        () => createPreviewLines(disassembly),
+        [disassembly]
+    );
+    const {scrollerRef, rows, layout, scale} = useFixedHeightRows({
+        items: preview,
         rowHeight: ROW_HEIGHT,
     });
-    const instructions = useMemo(() => {
+    const lines = useMemo(() => {
         try {
-            return rows.map(index => disassembly.rowAt(index));
+            return rows.map(index => preview.lineAt(index));
         } catch (error) {
             console.error("Could not disassemble rows", rows, error);
             return null;
         }
-    }, [disassembly, rows]);
+    }, [preview, rows]);
+    const [pendingTarget, setPendingTarget] = useState<number>();
+
+    function jumpToOffset(target: number) {
+        const index = preview.lineIndexAt(target);
+        if (index < 0) return;
+
+        setPendingTarget(target);
+        scrollerRef.current!.scrollTop = Math.floor(
+            (index * ROW_HEIGHT) / scale
+        );
+    }
+
+    // The destination may not mount until the virtual window has scrolled.
+    // Focus the row once to highlight it without moving the label out of view.
+    function focusTarget(row: HTMLDivElement | null) {
+        if (!row) return;
+        row.focus({preventScroll: true});
+        setPendingTarget(undefined);
+    }
+
     return (
         <div
             className={classNames(
@@ -98,17 +124,37 @@ function DisassemblyView({
             )}
             ref={scrollerRef}
             tabIndex={0}>
-            {instructions ? (
+            {lines ? (
                 <FixedHeightRows
                     className="ResourceCodePreview-Rows"
                     layout={layout}>
-                    {instructions.map(row => (
-                        <InstructionRow
-                            key={row.offset}
-                            row={row}
-                            data={data}
-                        />
-                    ))}
+                    {lines.map(row => {
+                        if ("labelOffset" in row) {
+                            return (
+                                <LabelRow
+                                    key={branchLabel(row.labelOffset)}
+                                    offset={row.labelOffset}
+                                    disassembly={disassembly}
+                                    onJump={jumpToOffset}
+                                />
+                            );
+                        }
+
+                        return (
+                            <InstructionRow
+                                key={row.offset}
+                                row={row}
+                                data={data}
+                                disassembly={disassembly}
+                                onJump={jumpToOffset}
+                                targetRef={
+                                    pendingTarget === row.offset
+                                        ? focusTarget
+                                        : undefined
+                                }
+                            />
+                        );
+                    })}
                 </FixedHeightRows>
             ) : (
                 <div>Could not disassemble this resource.</div>
@@ -117,48 +163,157 @@ function DisassemblyView({
     );
 }
 
-function InstructionRow({row, data}: {row: DisassemblyRow; data: Uint8Array}) {
-    const selectBytes = useResourceByteSelection();
-    const {offset, length} = row;
-    const bytes = data.subarray(offset, offset + length);
+function LabelRow({
+    offset,
+    disassembly,
+    onJump,
+}: {
+    offset: number;
+    disassembly: Disassembly;
+    onJump: (offset: number) => void;
+}) {
+    const references = useMemo(
+        () => disassembly.referencesTo(offset),
+        [disassembly, offset]
+    );
     return (
-        <button
-            type="button"
-            className="ResourceCodePreview-Row"
-            onClick={() => selectBytes(offset, length)}
-            style={{height: ROW_HEIGHT}}>
-            <ByteOffset offset={offset} />
-            <Instruction row={row} />
-            <span className="ResourceCodePreview-Bytes">
-                {bytesToHexText(bytes)}
-            </span>
-        </button>
+        <div className="ResourceCodePreview-Label" style={{height: ROW_HEIGHT}}>
+            {branchLabel(offset)}:
+            <Select
+                className="ResourceCodePreview-References"
+                noLabel
+                title="Referenced by"
+                value=""
+                onChange={event => onJump(Number(event.currentTarget.value))}>
+                <option value="" disabled>
+                    Referenced by
+                </option>
+                {references.map(source => (
+                    <option key={source} value={source}>
+                        ${source.toString(16).toUpperCase()}
+                    </option>
+                ))}
+            </Select>
+        </div>
     );
 }
 
-function Instruction({row}: {row: DisassemblyRow}) {
-    const {mnemonic, operands, trap} = row;
-    if (trap) {
-        return (
-            <span className="ResourceCodePreview-TrapLine">
-                <strong className="ResourceCodePreview-Trap">
-                    _{trap.name}
-                </strong>
-                <span className="ResourceCodePreview-Comment">
-                    ; {trapComment(trap)}
-                </span>
-            </span>
-        );
-    }
+function InstructionRow({
+    row,
+    data,
+    disassembly,
+    onJump,
+    targetRef,
+}: {
+    row: DisassemblyRow;
+    data: Uint8Array;
+    disassembly: Disassembly;
+    onJump: (target: number) => void;
+    targetRef?: RefCallback<HTMLDivElement>;
+}) {
+    const selectBytes = useResourceByteSelection();
+    const {offset, length, mnemonic, trap} = row;
+    const bytes = data.subarray(offset, offset + length);
+
     return (
-        <>
-            <span className="ResourceCodePreview-Mnemonic">
-                {mnemonic.toLowerCase()}
+        <div
+            className="ResourceCodePreview-Row"
+            ref={targetRef}
+            tabIndex={-1}
+            onClick={() => selectBytes(offset, length)}
+            style={{height: ROW_HEIGHT}}>
+            <ByteOffset offset={offset} />
+            {trap ? (
+                <span className="ResourceCodePreview-TrapLine">
+                    <strong className="ResourceCodePreview-Trap">
+                        _{trap.name}
+                    </strong>
+                    <span className="ResourceCodePreview-Comment">
+                        ; {trapComment(trap)}
+                    </span>
+                </span>
+            ) : (
+                <>
+                    <span className="ResourceCodePreview-Mnemonic">
+                        {mnemonic.toLowerCase()}
+                    </span>
+                    <Operands
+                        row={row}
+                        disassembly={disassembly}
+                        onJump={onJump}
+                    />
+                </>
+            )}
+            <span className="ResourceCodePreview-Bytes">
+                {bytesToHexText(bytes)}
             </span>
-            <span>{operands}</span>
-        </>
+        </div>
     );
 }
+
+function Operands({
+    row,
+    disassembly,
+    onJump,
+}: {
+    row: DisassemblyRow;
+    disassembly: Disassembly;
+    onJump: (target: number) => void;
+}) {
+    const {operands, target} = row;
+    if (target === undefined || !disassembly.isBranchTarget(target)) {
+        return <span>{operands}</span>;
+    }
+
+    // DBcc has a counter register before the destination.
+    const prefix = operands.slice(0, operands.indexOf(",") + 1);
+    return (
+        <span>
+            {prefix}
+            <span
+                className="ResourceCodePreview-Target"
+                onClick={event => {
+                    event.stopPropagation();
+                    onJump(target);
+                }}>
+                {branchLabel(target)}
+            </span>
+        </span>
+    );
+}
+
+/** Insert one label line before each distinct branch target. */
+function createPreviewLines(disassembly: Disassembly): PreviewLines {
+    const {branchTargetRows} = disassembly;
+    // Each earlier label shifts the next one down by one line.
+    const labelLines = branchTargetRows.map((row, index) => row + index);
+
+    return {
+        length: disassembly.length + labelLines.length,
+        lineAt(index: number): PreviewLine {
+            const labelsBefore = lowerBound(labelLines, index);
+            const row = disassembly.rowAt(index - labelsBefore);
+            if (labelLines[labelsBefore] === index) {
+                return {labelOffset: row.offset};
+            }
+            return row;
+        },
+        lineIndexAt(offset: number) {
+            const row = disassembly.rowIndexAt(offset);
+            if (row < 0) return -1;
+
+            // Count only preceding targets so a jump includes the label itself.
+            return row + lowerBound(branchTargetRows, row);
+        },
+    };
+}
+
+type PreviewLines = {
+    length: number;
+    lineAt(index: number): PreviewLine;
+    lineIndexAt(offset: number): number;
+};
+type PreviewLine = DisassemblyRow | {labelOffset: number};
 
 function useDisassembly(
     event: ResourceLoadEvent,

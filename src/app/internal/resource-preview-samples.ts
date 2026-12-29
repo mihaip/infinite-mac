@@ -93,6 +93,24 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         ]),
     },
     {
+        id: "code-branches",
+        label: "68K branches (CODE)",
+        type: "CODE",
+        resourceId: 1,
+        // Count bytes up to the first NUL or space. Both exits share a label.
+        data: Uint8Array.from([
+            ...words(0, 1),
+            ...words(0x7000), // MOVEQ #0,D0
+            ...words(0x1218), // loop: MOVE.B (A0)+,D1
+            ...words(0x670a), // BEQ.S done
+            ...words(0x0c01, 0x0020), // CMPI.B #$20,D1
+            ...words(0x6704), // BEQ.S done
+            ...words(0x5280), // ADDQ.L #1,D0
+            ...words(0x60f2), // BRA.S loop
+            ...words(0x4e75), // done: RTS
+        ]),
+    },
+    {
         id: "code-far",
         label: "Far segment (CODE)",
         type: "CODE",

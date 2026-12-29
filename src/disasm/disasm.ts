@@ -1,7 +1,18 @@
+import {lowerBound} from "@/lib/arrays";
+
 export type Disassembly = {
+    /** Number of decoded instructions and data directives. */
     length: number;
-    /** Read a zero-based row synchronously, decoding its page if needed. */
+    /** Read a zero-based row synchronously, decoding it if needed. */
     rowAt(index: number): DisassemblyRow;
+    /** Index of the row starting at this resource offset, or -1 if none does. */
+    rowIndexAt(offset: number): number;
+    /** Sorted, distinct row indices targeted by direct branches. */
+    branchTargetRows: Readonly<Uint32Array>;
+    /** Resource offsets of direct branches to this address, in source order. */
+    referencesTo(offset: number): readonly number[];
+    /** Only destinations at row boundaries in this segment are indexed. */
+    isBranchTarget(offset: number): boolean;
 };
 
 /** Matches the JSON serialized from Rust's `Row` in `snow/frontend_im/src/disasm.rs`. */
@@ -45,83 +56,141 @@ function createDisassembly(
     data: Uint8Array,
     offset: number
 ): Disassembly {
-    if (data.length <= EAGER_DECODE_BYTES) {
-        const rows = data.length
-            ? copyToWasmAndDecode(module, data, offset)
-            : [];
-        return {length: rows.length, rowAt: index => rows[index]};
+    const {
+        pageOffsets,
+        firstPage,
+        targets,
+        sources,
+        rowCount,
+        branchTargetRows,
+    } = indexDisassembly(module, data, offset);
+
+    // Cache the last few decoded pages for short scrolls back and forth.
+    const pageCache = new Map([[0, firstPage]]);
+    function rowsForPage(page: number) {
+        const cached = pageCache.get(page);
+        if (cached) return cached;
+
+        // Page offsets are relative to the input. Restore its origin for
+        // the displayed addresses and PC-relative branch targets.
+        const start = pageOffsets[page];
+        const bytes = data.subarray(start, pageOffsets[page + 1]);
+        const rows = copyToWasmAndDecode(module, bytes, offset + start);
+
+        if (pageCache.size === MAX_CACHED_PAGES) {
+            // Map iterates in insertion order, so this evicts the oldest page.
+            pageCache.delete(pageCache.keys().next().value!);
+        }
+        pageCache.set(page, rows);
+        return rows;
     }
 
-    // Match index_disassembly in snow/frontend_im/src/disasm.rs. Each row
-    // consumes at least one word except for a possible trailing byte.
-    // Put the u32 offsets first to keep them aligned in the shared allocation.
-    const maxPages = Math.ceil(data.length / (WORD_BYTES * ROWS_PER_PAGE));
-    const indexBytes = maxPages * Uint32Array.BYTES_PER_ELEMENT;
-    const indexPtr = module._malloc(indexBytes + data.length);
-    if (!indexPtr) throw new Error("Could not allocate disassembly index");
+    return {
+        length: rowCount,
+        branchTargetRows,
+        rowAt(index) {
+            const page = Math.floor(index / ROWS_PER_PAGE);
+            return rowsForPage(page)[index % ROWS_PER_PAGE];
+        },
+        rowIndexAt(address) {
+            // Search page boundaries first so a jump decodes at most one page.
+            const relative = address - offset;
+            const next = lowerBound(pageOffsets, relative);
+            if (pageOffsets[next] === relative) {
+                return next * ROWS_PER_PAGE;
+            }
+            if (next === 0) return -1;
+
+            const page = next - 1;
+            const index = rowsForPage(page).findIndex(
+                row => row.offset === address
+            );
+            return index < 0 ? -1 : page * ROWS_PER_PAGE + index;
+        },
+        isBranchTarget(address) {
+            const target = address - offset;
+            return targets[lowerBound(targets, target)] === target;
+        },
+        referencesTo(address) {
+            const target = address - offset;
+            const first = lowerBound(targets, target);
+            const references: number[] = [];
+            for (
+                let i = first;
+                i < targets.length && targets[i] === target;
+                i++
+            ) {
+                references.push(offset + sources[i]);
+            }
+            return references;
+        },
+    };
+}
+
+type DisassemblyIndex = {
+    rowCount: number;
+    pageOffsets: Uint32Array;
+    branchTargetRows: Uint32Array;
+    targets: Uint32Array;
+    sources: Uint32Array;
+    firstPage: DisassemblyRow[];
+};
+
+function indexDisassembly(
+    module: DisassemblerModule,
+    data: Uint8Array,
+    offset: number
+): DisassemblyIndex {
+    // Rust slices require a non-null pointer even for an empty segment.
+    const inputPtr = module._malloc(Math.max(1, data.length));
+    if (!inputPtr) throw new Error("Could not allocate disassembly input");
+    let indexPtr = 0;
     try {
-        const inputPtr = indexPtr + indexBytes;
         module.HEAPU8.set(data, inputPtr);
-        const rowCount = module._index_disassembly(
+        indexPtr = module._index_disassembly(
             inputPtr,
             data.length,
-            ROWS_PER_PAGE,
-            indexPtr
+            ROWS_PER_PAGE
         );
-        // The scan may grow Wasm memory. Copy just the populated offsets
-        // before releasing the buffer, and reuse the input for the first page.
-        const pageCount = Math.ceil(rowCount / ROWS_PER_PAGE);
-        const pageOffsets = new Uint32Array(
-            module.HEAPU8.buffer,
-            indexPtr,
-            pageCount
-        ).slice();
+
+        // Match index_disassembly in snow/frontend_im/src/disasm.rs. Copy
+        // each array before decoding can grow Wasm memory.
+        const index = new Uint32Array(module.HEAPU8.buffer, indexPtr);
+        let cursor = 0;
+        function readArray(count: number) {
+            const start = cursor;
+            cursor += count;
+            return index.slice(start, cursor);
+        }
+
+        const rowCount = index[cursor++];
+        const pageOffsets = readArray(Math.ceil(rowCount / ROWS_PER_PAGE));
+        const targetCount = index[cursor++];
+        const branchTargetRows = readArray(targetCount);
+        const branchCount = index[cursor++];
+        const targets = readArray(branchCount);
+        const sources = readArray(branchCount);
+
         const firstPage = decodeFromWasmMemory(
             module,
             inputPtr,
             pageOffsets[1] ?? data.length,
             offset
         );
-        return createPagedDisassembly(rowCount, firstPage, page => {
-            // Page offsets are relative to the input. Restore its origin for
-            // the displayed addresses and PC-relative branch targets.
-            const start = pageOffsets[page];
-            const bytes = data.subarray(start, pageOffsets[page + 1]);
-            return copyToWasmAndDecode(module, bytes, offset + start);
-        });
+        return {
+            pageOffsets,
+            firstPage,
+            targets,
+            sources,
+            rowCount,
+            branchTargetRows,
+        };
     } finally {
-        module._free(indexPtr);
+        if (indexPtr) module._free_disassembly_index(indexPtr);
+        module._free(inputPtr);
     }
 }
 
-function createPagedDisassembly(
-    rowCount: number,
-    firstPage: DisassemblyRow[],
-    decodePage: (page: number) => DisassemblyRow[]
-): Disassembly {
-    // Cache the last few decoded pages for short scrolls back and forth.
-    const pageCache = new Map([[0, firstPage]]);
-    return {
-        length: rowCount,
-        rowAt(index) {
-            const page = Math.floor(index / ROWS_PER_PAGE);
-            let rows = pageCache.get(page);
-            if (!rows) {
-                rows = decodePage(page);
-                if (pageCache.size === MAX_CACHED_PAGES) {
-                    // Map iterates in insertion order, so this evicts the oldest page.
-                    pageCache.delete(pageCache.keys().next().value!);
-                }
-                pageCache.set(page, rows);
-            }
-            return rows[index % ROWS_PER_PAGE];
-        },
-    };
-}
-
-const WORD_BYTES = 2;
-// Small segments can skip the index and Snow's 64 KiB length cache.
-const EAGER_DECODE_BYTES = 4096;
 // Decode several screens per call while bounding the work on a scroll jump.
 const ROWS_PER_PAGE = 128;
 const MAX_CACHED_PAGES = 4;
@@ -133,9 +202,9 @@ type DisassemblerModule = Pick<
     _index_disassembly(
         inputPtr: number,
         byteLength: number,
-        rowsPerPage: number,
-        indexPtr: number
+        rowsPerPage: number
     ): number;
+    _free_disassembly_index(indexPtr: number): void;
     _disassemble(inputPtr: number, byteLength: number, offset: number): number;
     _free_disassembly(jsonPtr: number): void;
     UTF8ToString(ptr: number): string;

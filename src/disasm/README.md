@@ -8,10 +8,11 @@ with Macintosh trap names, without starting an emulator.
 ## Indexed disassembly
 
 68K instructions vary in length, so the preview can’t jump directly from a
-row number to a byte offset. For large resources, Snow scans the code once
-to count rows and index page boundaries. This gives the scrollbar
-its full range immediately. The preview decodes and caches pages as they
-come into view. Small resources are decoded in full.
+row number to a byte offset. Snow scans each segment once to count rows,
+index page boundaries and group branch references by target. It also records
+the row index of each distinct target. The preview uses this index to place
+labels and jump between labels and their references. It decodes the first
+page immediately and caches subsequent pages as they come into view.
 
 ## Building
 

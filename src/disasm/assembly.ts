@@ -6,26 +6,22 @@ export function assemblyListing(
     disassembly: Disassembly,
     data: Uint8Array
 ): Blob {
-    const {traps, labels} = collectSymbols(disassembly, data.length);
-    const parts = [LISTING_HEADER];
-
-    // MPW's Traps.a uses OPWORD to let callers write e.g. _GetDItem.
-    // Give GNU as the same names without requiring any Macintosh headers.
-    for (const [opcode, name] of traps) {
-        parts.push(`    .macro ${name} ; .word 0x${hex(opcode)} ; .endm\n`);
-    }
-    parts.push("\n    .text\n");
+    const traps = new Map<number, string>();
+    const parts: string[] = [];
 
     // Keep the list of Blob parts small without joining the whole listing
     // into a single string for large resources.
     const lines: string[] = [];
     for (let i = 0; i < disassembly.length; i++) {
         const row = disassembly.rowAt(i);
-        if (labels[row.offset] & LabelFlags.BranchTarget) {
-            lines.push(`${label(row.offset)}:\n`);
+        if (disassembly.isBranchTarget(row.offset)) {
+            lines.push(`${branchLabel(row.offset)}:\n`);
+        }
+        if (row.trap && row.opcode !== undefined) {
+            traps.set(row.opcode, trapName(row.trap, row.opcode));
         }
 
-        const source = instruction(row, labels) ?? rawData(row, data);
+        const source = instruction(row, disassembly) ?? rawData(row, data);
         lines.push(`/* ${address(row.offset)} */    ${source}\n`);
 
         if (lines.length >= LINES_PER_CHUNK) {
@@ -35,7 +31,19 @@ export function assemblyListing(
     }
     parts.push(lines.join(""));
 
-    return new Blob(parts, {type: "text/plain;charset=utf-8"});
+    const header = [LISTING_HEADER];
+    // MPW's Traps.a uses OPWORD to let callers write e.g. _GetDItem.
+    // Give GNU as the same names without requiring any Macintosh headers.
+    for (const [opcode, name] of traps) {
+        header.push(`    .macro ${name} ; .word 0x${hex(opcode)} ; .endm\n`);
+    }
+    header.push("\n    .text\n");
+
+    return new Blob([...header, ...parts], {type: "text/plain;charset=utf-8"});
+}
+
+export function branchLabel(offset: number): string {
+    return `.L${hex(offset)}`;
 }
 
 export function trapComment(trap: Trap): string {
@@ -52,11 +60,6 @@ const LISTING_HEADER = `/* 68K disassembly with Macintosh trap macros
  */
 `;
 
-const enum LabelFlags {
-    RowStart = 1 << 0,
-    BranchTarget = 1 << 1,
-}
-
 const LINES_PER_CHUNK = 4096;
 const MNEMONIC_WIDTH = 8;
 const NO_OPERAND_MNEMONICS = new Set([
@@ -68,28 +71,6 @@ const NO_OPERAND_MNEMONICS = new Set([
     "trapv",
     "illegal",
 ]);
-
-function collectSymbols(disassembly: Disassembly, byteLength: number) {
-    const traps = new Map<number, string>();
-
-    // A branch can point into inline data or the middle of an instruction.
-    // Define labels only at row boundaries, including for backward branches.
-    const labels = new Uint8Array(byteLength);
-    for (let i = 0; i < disassembly.length; i++) {
-        const row = disassembly.rowAt(i);
-        labels[row.offset] |= LabelFlags.RowStart;
-
-        if (row.target !== undefined && row.target < byteLength) {
-            labels[row.target] |= LabelFlags.BranchTarget;
-        }
-
-        if (row.trap && row.opcode !== undefined) {
-            traps.set(row.opcode, trapName(row.trap, row.opcode));
-        }
-    }
-
-    return {traps, labels};
-}
 
 function trapName(trap: Trap, opcode: number): string {
     // Snow looks up both forms under the same name. Preserve the auto-pop
@@ -108,16 +89,12 @@ function hex(value: number): string {
     return value.toString(16).toUpperCase();
 }
 
-function label(offset: number): string {
-    return `.L${address(offset)}`;
-}
-
 // GNU as manual, "M680x0 Dependent Features", "Motorola Syntax".
 // Translate only forms whose original encoding can be preserved. Snow
 // formats a linear sweep, so even a decoded row can actually be data.
 function instruction(
     row: DisassemblyRow,
-    labels: Uint8Array
+    disassembly: Disassembly
 ): string | undefined {
     const {opcode, operands, target, offset} = row;
     if (opcode === undefined) return undefined;
@@ -133,10 +110,9 @@ function instruction(
 
     if (target !== undefined) {
         // Keep a relative expression when there's no row to label at the target.
-        const destination =
-            labels[target] & LabelFlags.RowStart
-                ? label(target)
-                : relative(target - offset);
+        const destination = disassembly.isBranchTarget(target)
+            ? branchLabel(target)
+            : relative(target - offset);
 
         if (op === "jsr" || op === "jmp") {
             return `${column} (${destination},%pc)`;

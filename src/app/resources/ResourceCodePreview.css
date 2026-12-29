@@ -19,22 +19,52 @@
         ) 17ch;
     column-gap: 1ch;
     width: 100%;
-    padding: 0;
-    border: 0;
     background: #fff;
-    color: inherit;
-    font: inherit;
-    text-align: left;
     white-space: pre;
     user-select: text;
 }
 
-.ResourceCodePreview-Row:hover {
+.ResourceCodePreview-Label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1ch;
+    padding-left: 1ch;
+    color: #ac2237;
+    font-weight: bold;
+}
+
+.ResourceCodePreview-References {
+    /* Center the full-size control over the divider, even when it's taller
+       than the fixed-height row. */
+    position: absolute;
+    right: 1ch;
+}
+
+.ResourceCodePreview-Label::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid #ddd;
+}
+
+.ResourceCodePreview-Target {
+    color: #ac2237;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.ResourceCodePreview-Row:hover,
+.ResourceCodePreview-Label:hover {
     background: #f3f3f3;
 }
 
 .ResourceCodePreview-Row:active {
     background: #ddd;
+}
+
+.ResourceCodePreview-Row:focus {
+    background: #fff1b8;
 }
 
 .ResourceCodePreview-Mnemonic {
