@@ -31,15 +31,32 @@ export function codeSegment(data: Uint8Array): {
     return readSegment(new FieldReader(data));
 }
 
-/**
- * Accelerated and fat definitions start with a routine descriptor.
- * Mac OS Runtime Architectures, chapter 7, figures 7-1 and 7-2, and
- * Traps.h, _MixedModeMagic.
- */
-export function isClassicDefinition(data: Uint8Array): boolean {
-    return (
-        data.length >= 2 && new BinaryReader(data).u16() !== MIXED_MODE_MAGIC
-    );
+/** Standalone code starts at byte zero, even for resource ID zero. */
+export const STANDALONE_CODE_TYPES = [
+    "CDEF",
+    "FKEY",
+    "INIT",
+    "LDEF",
+    "MBDF",
+    "MDEF",
+    "ROvr",
+    "SERD",
+    "SMOD",
+    "WDEF",
+    "XCMD",
+    "XFCN",
+    "cdev",
+    "osax",
+    "sift",
+    "snth",
+];
+
+/** Exclude Mixed Mode routine descriptors and PEF containers from 68K previews. */
+export function isClassic68KCode(data: Uint8Array): boolean {
+    if (data.length < u16.byteLength) return false;
+    if (new BinaryReader(data).u16() === MIXED_MODE_MAGIC) return false;
+
+    return !PEF_SIGNATURE.every((byte, index) => data[index] === byte);
 }
 
 function readCodeZero(r: FieldReader): void {
@@ -137,7 +154,11 @@ function readMachineCode(r: FieldReader, length: number) {
     return {offset, data};
 }
 
+// Mac OS Runtime Architectures, figures 7-1 and 7-2 (Traps.h, _MixedModeMagic)
+// and listing 8-1 (PEFContainerHeader.tag1 and tag2).
 const MIXED_MODE_MAGIC = 0xaafe;
+const PEF_SIGNATURE = new TextEncoder().encode("Joy!peff");
+
 const JUMP_TABLE_ENTRY_SIZE = 8;
 const FAR_MODEL_MARKER = 0xffff;
 const FAR_JUMP_TABLE_MARKER = 0x0000ffff;

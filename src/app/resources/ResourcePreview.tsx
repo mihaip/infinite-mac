@@ -11,7 +11,10 @@ import {
     STANDARD_ICON_TYPES,
 } from "@/emulator/common/toolbox/resources/icons";
 import "@/app/resources/ResourcePreview.css";
-import {isClassicDefinition} from "@/emulator/common/toolbox/resources/code";
+import {
+    isClassic68KCode,
+    STANDALONE_CODE_TYPES,
+} from "@/emulator/common/toolbox/resources/code";
 import {decodeCursor} from "@/emulator/common/toolbox/resources/cursors";
 import {
     decodePatterns,
@@ -228,10 +231,10 @@ registerResourcePreviewer("CODE", {
     supports: event => event.resourceId !== 0,
     generator: createCodePreview,
 });
-for (const type of ["CDEF", "WDEF", "MDEF", "LDEF"]) {
+for (const type of STANDALONE_CODE_TYPES) {
     registerResourcePreviewer(type, {
         type: "react",
-        supports: event => isClassicDefinition(event.data),
+        supports: event => isClassic68KCode(event.data),
         generator: createCodePreview,
     });
 }
