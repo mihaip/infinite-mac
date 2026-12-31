@@ -278,6 +278,59 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         data: systemErrorAlertTable(),
     },
     {
+        id: "component",
+        label: "Component registration (thng)",
+        type: "thng",
+        resourceId: 128,
+        data: Uint8Array.from([
+            ...fourCC("imco"),
+            ...fourCC("demo"),
+            ...fourCC("TEST"),
+            ...words(0x8000, 0, 0, 0), // Flags and mask.
+            ...fourCC("cdec"),
+            ...words(128),
+            ...fourCC("strn"),
+            ...words(128),
+            ...fourCC("stri"),
+            ...words(128),
+            ...fourCC("cicn"),
+            ...words(128),
+            ...words(1, 0, 0, 9, 0), // Version, registration flags, icon family.
+            ...words(0, 2), // Platform count.
+            ...words(0x8000, 0),
+            ...fourCC("cdec"),
+            ...words(128, 1), // 68K code.
+            ...words(0x8000, 0),
+            ...fourCC("cpnt"),
+            ...words(129, 2), // PowerPC code.
+            ...fourCC("thnr"),
+            ...words(128),
+        ]),
+        relatedResources: [
+            {
+                type: "strn",
+                resourceId: 128,
+                data: Uint8Array.from(pascalString("Demo codec")),
+            },
+            {
+                type: "stri",
+                resourceId: 128,
+                data: Uint8Array.from(pascalString("Sample image compressor.")),
+            },
+            {type: "cicn", resourceId: 128, data: colorIcon()},
+            {
+                type: "thnr",
+                resourceId: 128,
+                data: Uint8Array.from([
+                    ...fourCC("PICT"),
+                    ...words(1, 0),
+                    ...fourCC("PICT"),
+                    ...words(128, 0),
+                ]),
+            },
+        ],
+    },
+    {
         id: "animated-cursor",
         label: "Animated cursor (acur)",
         type: "acur",

@@ -1,9 +1,16 @@
-import {u16} from "@/lib/binary";
+import {bytes, u16} from "@/lib/binary";
 import {type FieldReader} from "@/emulator/common/toolbox/resources/fields";
 
 /** Source: Apple's MPW Interfaces/RIncludes/Types.r, type 'STR ' (pstring). */
 export function readStringFields(reader: FieldReader): void {
     reader.string("Text");
+}
+
+/** Source: Components.r, type 'dlle' (null-terminated entry point name). */
+export function readCStringFields(reader: FieldReader): void {
+    const length = reader.peek(bytes(reader.remaining)).indexOf(0);
+    reader.string("Text", length);
+    reader.skipByte();
 }
 
 /** Source: Apple's MPW Interfaces/RIncludes/Types.r, type 'STR#' (StringArray). */

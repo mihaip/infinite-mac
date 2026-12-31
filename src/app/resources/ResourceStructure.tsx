@@ -29,6 +29,13 @@ import {readCodeFields} from "@/emulator/common/toolbox/resources/code";
 import {readSoundFields} from "@/emulator/common/toolbox/resources/sounds";
 import {readSystemErrorAlertTableFields} from "@/emulator/common/toolbox/resources/system-errors";
 import {
+    readComponentFields,
+    readComponentAliasFields,
+    readComponentDependencyFields,
+    readComponentLoadOrderFields,
+    readComponentResourceMapFields,
+} from "@/emulator/common/toolbox/resources/components";
+import {
     readMenuFields,
     readMenuBarFields,
 } from "@/emulator/common/toolbox/resources/menus";
@@ -51,6 +58,7 @@ import {
     readStringListFields,
     readWordStringFields,
     readPostScriptFields,
+    readCStringFields,
 } from "@/emulator/common/toolbox/resources/strings";
 import {
     readVersionFields,
@@ -308,6 +316,17 @@ registerResourceStructure("STR#", readStringListFields);
 registerResourceStructure("WIND", readWindowResourceFields);
 registerResourceStructure("cicn", readCicnFields);
 registerResourceStructure("snd ", readSoundFields);
+
+registerResourceStructure("thng", readComponentFields);
+registerResourceStructure("thga", readComponentAliasFields);
+registerResourceStructure("thnd", readComponentDependencyFields);
+registerResourceStructure("thn#", readComponentLoadOrderFields);
+registerResourceStructure("thnr", readComponentResourceMapFields);
+registerResourceStructure("thar", readComponentResourceMapFields);
+// Components.r's 'strn' and 'stri' contain a single Pascal string.
+registerResourceStructure("strn", readStringFields);
+registerResourceStructure("stri", readStringFields);
+registerResourceStructure("dlle", readCStringFields);
 
 registerResourceStructure("vers", readVersionFields);
 registerResourceStructure("SIZE", readApplicationSizeFields);
