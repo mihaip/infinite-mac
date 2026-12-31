@@ -52,6 +52,10 @@
     border: 1px solid #000;
 }
 
+.ResourceStructure-Bitmap {
+    flex: none;
+}
+
 .ResourceStructure-Field:enabled:hover {
     background: #f3f3f3;
 }

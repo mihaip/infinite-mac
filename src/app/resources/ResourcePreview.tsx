@@ -32,6 +32,7 @@ import {ImageWell} from "@/controls/ImageWell";
 import {useResourcePreview} from "@/app/resources/useResourcePreview";
 import {createCodePreview} from "@/app/resources/ResourceCodePreview";
 import {createSoundPreview} from "@/app/resources/ResourceSoundPreview";
+import {decodeSystemErrorIcons} from "@/emulator/common/toolbox/resources/system-errors";
 
 export function ResourcePreview({
     event,
@@ -143,7 +144,7 @@ function ResourcePreviewImages({
     );
 }
 
-function ResourcePreviewBitmap({
+export function ResourcePreviewBitmap({
     image,
     alt,
     thumbnail,
@@ -215,6 +216,10 @@ for (const patternType of PATTERN_TYPES) {
     });
 }
 registerResourcePreviewer("cicn", {type: "bitmap", generator: decodeCicn});
+registerResourcePreviewer("DSAT", {
+    type: "bitmap",
+    generator: decodeSystemErrorIcons,
+});
 
 registerResourcePreviewer("PICT", {
     type: "bitmap",

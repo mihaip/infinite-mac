@@ -1,4 +1,4 @@
-import {useSyncExternalStore, type CSSProperties} from "react";
+import {useMemo, useSyncExternalStore, type CSSProperties} from "react";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {DisclosureTriangle} from "@/controls/DisclosureTriangle";
@@ -9,10 +9,17 @@ import {
 } from "@/emulator/common/toolbox/resources/fields";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
-import {ResourceThumbnail} from "@/app/resources/ResourcePreview";
+import {
+    ResourceThumbnail,
+    ResourcePreviewBitmap,
+} from "@/app/resources/ResourcePreview";
+import {type DecodedBitmap} from "@/emulator/common/toolbox/bitmap-decoding";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
 import {registerResourceStructure} from "@/emulator/ui/resource-structure";
-import {hasResourceBitmapPreview} from "@/emulator/ui/resource-preview";
+import {
+    hasResourceBitmapPreview,
+    generateBitmapImage,
+} from "@/emulator/ui/resource-preview";
 import {
     readCicnFields,
     iconFamilyTypes,
@@ -20,6 +27,7 @@ import {
 import {readDriverFields} from "@/emulator/common/toolbox/resources/drivers";
 import {readCodeFields} from "@/emulator/common/toolbox/resources/code";
 import {readSoundFields} from "@/emulator/common/toolbox/resources/sounds";
+import {readSystemErrorAlertTableFields} from "@/emulator/common/toolbox/resources/system-errors";
 import {
     readMenuFields,
     readMenuBarFields,
@@ -158,7 +166,16 @@ function ResourceFields({
             style={{"--indent": `${depth * 16}px`} as CSSProperties}>
             {fields.map(
                 (
-                    {name, value, color, reference, offset, length, children},
+                    {
+                        name,
+                        value,
+                        color,
+                        reference,
+                        bitmap,
+                        offset,
+                        length,
+                        children,
+                    },
                     index
                 ) => {
                     const row = (
@@ -176,6 +193,13 @@ function ResourceFields({
                                     <span
                                         className="ResourceStructure-Color"
                                         style={{backgroundColor: color}}
+                                    />
+                                )}
+                                {bitmap && (
+                                    <ResourceFieldBitmapPreview
+                                        bitmap={bitmap}
+                                        name={name}
+                                        small={children !== undefined}
                                     />
                                 )}
                                 {reference &&
@@ -209,6 +233,27 @@ function ResourceFields({
                 }
             )}
         </div>
+    );
+}
+
+function ResourceFieldBitmapPreview({
+    bitmap,
+    name,
+    small,
+}: {
+    bitmap: DecodedBitmap;
+    name: string;
+    small: boolean;
+}) {
+    const image = useMemo(() => generateBitmapImage(bitmap), [bitmap]);
+    return (
+        <span className="ResourceStructure-Bitmap">
+            <ResourcePreviewBitmap
+                image={image}
+                alt={name}
+                thumbnail={small ? 16 : 32}
+            />
+        </span>
     );
 }
 
@@ -255,6 +300,7 @@ registerResourceStructure("CODE", readCodeFields);
 registerResourceStructure("CURS", readCursorFields);
 registerResourceStructure("DITL", readDialogItemListFields);
 registerResourceStructure("DLOG", readDialogFields);
+registerResourceStructure("DSAT", readSystemErrorAlertTableFields);
 registerResourceStructure("MBAR", readMenuBarFields);
 registerResourceStructure("MENU", readMenuFields);
 registerResourceStructure("STR ", readStringFields);

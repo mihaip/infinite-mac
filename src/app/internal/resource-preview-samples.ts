@@ -271,6 +271,13 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         ],
     },
     {
+        id: "system-error",
+        label: "System error alert table (DSAT)",
+        type: "DSAT",
+        resourceId: 2,
+        data: systemErrorAlertTable(),
+    },
+    {
         id: "animated-cursor",
         label: "Animated cursor (acur)",
         type: "acur",
@@ -388,6 +395,36 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         data: picture(),
     },
 ];
+
+function systemErrorAlertTable(): Uint8Array {
+    const message = [
+        ...new TextEncoder().encode("An error occurred./Please restart."),
+        0,
+    ];
+    if (message.length % 2) message.push(0);
+    const definitions: [number, number[]][] = [
+        [32767, words(-1, 0, -2, -3, -5)],
+        [-1, [...words(36, 64), ...message]],
+        [
+            -2,
+            [
+                ...words(16, 16, 48, 48),
+                ...monochromeBitmap(32, (x, y) => x === y || x + y === 31),
+            ],
+        ],
+        [-3, words(0x4e75)],
+        [-5, words(1, -6, 60, 64, 80, 144, -3)],
+        [-4, words(1, -6, 60, 64, 80, 144, -3)],
+        [-6, Array.from(new TextEncoder().encode("Restart "))],
+    ];
+    return Uint8Array.from([
+        ...words(definitions.length),
+        ...definitions.flatMap(([id, data]) => [
+            ...words(id, data.length),
+            ...data,
+        ]),
+    ]);
+}
 
 function monochromeBitmap(
     size: number,

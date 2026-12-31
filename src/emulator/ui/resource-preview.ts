@@ -183,7 +183,7 @@ function previewError(error: unknown): ResourcePreviewResult {
     return {type: "error", message: String(error)};
 }
 
-function generateBitmapImage({
+export function generateBitmapImage({
     width,
     height,
     hotspot,

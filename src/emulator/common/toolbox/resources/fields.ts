@@ -15,6 +15,7 @@ import {
 } from "@/emulator/common/toolbox/quickdraw";
 import {macRoman, pstring} from "@/emulator/common/toolbox/strings";
 import {formatByteSize} from "@/lib/strings";
+import {type DecodedBitmap} from "@/emulator/common/toolbox/bitmap-decoding";
 
 export type ResourceField = {
     name: string;
@@ -23,10 +24,16 @@ export type ResourceField = {
     value?: string;
     color?: string;
     reference?: ResourceReference;
+    bitmap?: DecodedBitmap;
     children?: ResourceField[];
 };
 
 export type ResourceReference = {type: string; resourceId: number};
+
+export type FieldValue = Pick<
+    ResourceField,
+    "value" | "color" | "reference" | "bitmap"
+>;
 
 /** Read named fields while retaining their byte ranges for the inspector. */
 export class FieldReader {
@@ -248,5 +255,3 @@ function describeColor({
 
 // Quickdraw.h, ColorTable.ctFlags: the high bit distinguishes device tables.
 const formatColorTableFlags = flags({0x8000: "Device color table"});
-
-type FieldValue = Pick<ResourceField, "value" | "color" | "reference">;

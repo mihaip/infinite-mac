@@ -14,6 +14,7 @@ export const RESOURCE_TYPE_DESCRIPTIONS: Record<string, string> = {
     DITL: "Dialog items",
     DLOG: "Dialog",
     DRVR: "Driver or desk accessory",
+    DSAT: "System error alert table",
     FCMT: "File comment",
     FDIR: "Font directory",
     FKEY: "Function-key handler",
