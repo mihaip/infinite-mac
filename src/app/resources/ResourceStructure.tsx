@@ -153,7 +153,9 @@ function ResourceFields({
 }) {
     const selectBytes = useResourceByteSelection();
     return (
-        <div style={{"--indent": `${depth * 16}px`} as CSSProperties}>
+        <div
+            className="ResourceStructure-Fields"
+            style={{"--indent": `${depth * 16}px`} as CSSProperties}>
             {fields.map(
                 (
                     {name, value, color, reference, offset, length, children},

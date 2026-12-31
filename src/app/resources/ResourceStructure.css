@@ -1,13 +1,26 @@
 .ResourceStructure {
+    display: grid;
+    grid-template-columns: max-content fit-content(40%) minmax(0, 1fr);
+    column-gap: 8px;
+    align-content: start;
     min-height: 0;
     overflow: auto;
     font: inherit;
     line-height: 20px;
 }
 
+.ResourceStructure-Fields,
+.ResourceStructure-Disclosure,
+.ResourceStructure-Disclosure > .DisclosureTriangle-Summary,
+.ResourceStructure-Disclosure::details-content,
 .ResourceStructure-Field {
+    /* Share content-sized columns through nested disclosure groups. */
     display: grid;
-    grid-template-columns: max-content 40% minmax(0, 1fr);
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+}
+
+.ResourceStructure-Field {
     gap: 8px;
     width: 100%;
     padding: 0 8px 0 0;
@@ -21,6 +34,7 @@
 }
 
 .ResourceStructure-Field strong {
+    min-width: 0;
     padding-left: calc(12px + var(--indent));
 }
 
@@ -58,5 +72,6 @@
 }
 
 .ResourceStructure-Warning {
+    grid-column: 1 / -1;
     padding: 4px 8px;
 }
