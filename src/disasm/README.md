@@ -14,6 +14,11 @@ the row index of each distinct target. The preview uses this index to place
 labels and jump between labels and their references. It decodes the first
 page immediately and caches subsequent pages as they come into view.
 
+For drivers and desk accessories (`DRVR`), the header supplies named entry
+points. Snow treats those positions as instruction boundaries so inline data
+can’t hide the start of a routine. The preview and download preserve all
+names when routines share an entry point.
+
 ## Building
 
 Snow’s `frontend_im` builds the emulator and disassembler as separate

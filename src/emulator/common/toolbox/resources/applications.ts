@@ -89,19 +89,6 @@ export function readSignatureFields(r: FieldReader): void {
     r.read("Bundle", i16, reference("BNDL"));
 }
 
-/** Source: Devices.r (formerly SysTypes.r), type 'DRVR'. */
-export function readDriverFields(r: FieldReader): void {
-    r.read("Flags", u16, flags(DRIVER_FLAGS));
-    r.read("Delay", u16);
-    r.read("Event mask", u16, flags(EVENT_MASKS));
-    r.read("Menu", i16, reference("MENU"));
-    for (const entry of ["Open", "Prime", "Control", "Status", "Close"]) {
-        r.read(`${entry} offset`, u16, hex);
-    }
-    r.string("Name");
-    if (r.remaining) r.read("Driver code", bytes(r.remaining), byteCount);
-}
-
 const RELEASE_STAGES: Record<number, string> = {
     0x20: "Development",
     0x40: "Alpha",
@@ -121,29 +108,6 @@ const APPLICATION_FLAGS: Record<number, string> = {
     0x0010: "Stationery aware",
     0x0008: "Uses TextEdit services",
     0x0004: "Display Manager aware",
-};
-// Devices.h, DRVRHeader.drvrFlags (dReadEnableMask through dNeedLockMask).
-const DRIVER_FLAGS: Record<number, string> = {
-    0x4000: "Lock in memory when opened",
-    0x2000: "Needs periodic calls",
-    0x1000: "Call before application heap is reinitialized",
-    0x0800: "Supports status requests",
-    0x0400: "Supports control requests",
-    0x0200: "Supports write requests",
-    0x0100: "Supports read requests",
-};
-// Events.h, event masks used by DRVRHeader.drvrEMask.
-const EVENT_MASKS: Record<number, string> = {
-    0x0002: "Mouse down",
-    0x0004: "Mouse up",
-    0x0008: "Key down",
-    0x0010: "Key up",
-    0x0020: "Key repeat",
-    0x0040: "Window update",
-    0x0080: "Disk inserted",
-    0x0100: "Window activation",
-    0x0400: "High-level events",
-    0x8000: "Operating system events",
 };
 const FRAGMENT_USAGES: Record<number, string> = {
     0: "Import library",

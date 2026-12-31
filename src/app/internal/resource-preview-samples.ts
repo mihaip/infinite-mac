@@ -125,6 +125,23 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         ]),
     },
     {
+        id: "driver",
+        label: "Device driver (DRVR)",
+        type: "DRVR",
+        resourceId: 0,
+        data: Uint8Array.from([
+            ...words(0x0f00, 0, 0, 0),
+            ...words(0x1c, 0x20, 0x24, 0x24, 0x28),
+            ...pascalString(".Demo1"),
+            0,
+            ...words(0), // Inline data just before Open.
+            ...words(0x7000, 0x6008), // Open: MOVEQ #0,D0 / BRA.S Close
+            ...words(0x70ff, 0x4e75), // Prime
+            ...words(0x7000, 0x4e75), // Control and Status
+            ...words(0x4e75), // Close
+        ]),
+    },
+    {
         id: "string",
         label: "String (STR)",
         type: "STR ",

@@ -17,6 +17,7 @@ import {
     readCicnFields,
     iconFamilyTypes,
 } from "@/emulator/common/toolbox/resources/icons";
+import {readDriverFields} from "@/emulator/common/toolbox/resources/drivers";
 import {readCodeFields} from "@/emulator/common/toolbox/resources/code";
 import {readSoundFields} from "@/emulator/common/toolbox/resources/sounds";
 import {
@@ -49,7 +50,6 @@ import {
     readCodeFragmentFields,
     readDesktopApplicationFields,
     readSignatureFields,
-    readDriverFields,
 } from "@/emulator/common/toolbox/resources/applications";
 import {
     readColorTableFields,

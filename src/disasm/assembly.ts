@@ -14,8 +14,13 @@ export function assemblyListing(
     const lines: string[] = [];
     for (let i = 0; i < disassembly.length; i++) {
         const row = disassembly.rowAt(i);
-        if (disassembly.isBranchTarget(row.offset)) {
-            lines.push(`${branchLabel(row.offset)}:\n`);
+        const names = disassembly.entryPoints.get(row.offset);
+        if (names) {
+            for (const name of names) {
+                lines.push(`${name}:\n`);
+            }
+        } else if (disassembly.isBranchTarget(row.offset)) {
+            lines.push(`${branchLabel(disassembly, row.offset)}:\n`);
         }
         if (row.trap && row.opcode !== undefined) {
             traps.set(row.opcode, trapName(row.trap, row.opcode));
@@ -42,8 +47,9 @@ export function assemblyListing(
     return new Blob([...header, ...parts], {type: "text/plain;charset=utf-8"});
 }
 
-export function branchLabel(offset: number): string {
-    return `.L${hex(offset)}`;
+/** Use the first name for branches to a shared routine. */
+export function branchLabel(disassembly: Disassembly, offset: number): string {
+    return disassembly.entryPoints.get(offset)?.[0] ?? `.L${hex(offset)}`;
 }
 
 export function trapComment(trap: Trap): string {
@@ -55,8 +61,8 @@ type Trap = NonNullable<DisassemblyRow["trap"]>;
 const LISTING_HEADER = `/* 68K disassembly with Macintosh trap macros
  *   m68k-linux-gnu-as -m68020 -o listing.o listing.s
  * Offsets are relative to the original resource. The .text section omits
- * CODE headers and relocation tables. The .word and .byte directives
- * preserve inline data and ambiguous instruction encodings.
+ * CODE and DRVR headers, DRVR wrappers and CODE relocation tables.
+ * .word and .byte preserve inline data and ambiguous instruction encodings.
  */
 `;
 
@@ -111,7 +117,7 @@ function instruction(
     if (target !== undefined) {
         // Keep a relative expression when there's no row to label at the target.
         const destination = disassembly.isBranchTarget(target)
-            ? branchLabel(target)
+            ? branchLabel(disassembly, target)
             : relative(target - offset);
 
         if (op === "jsr" || op === "jmp") {

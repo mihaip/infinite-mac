@@ -11,24 +11,24 @@ import {assemblyListing, branchLabel, trapComment} from "@/disasm/assembly";
 import {
     disassemble68k,
     type Disassembly,
+    type DisassemblyInput,
     type DisassemblyRow,
 } from "@/disasm/disasm";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
-import {codeSegment} from "@/emulator/common/toolbox/resources/code";
 import {type ResourceReactPreview} from "@/emulator/ui/resource-preview";
 import "@/app/resources/ResourceCodePreview.css";
 
 export function createCodePreview(
-    event: ResourceLoadEvent
+    event: ResourceLoadEvent,
+    getSegment: (data: Uint8Array) => DisassemblyInput = data => ({
+        data,
+        offset: 0,
+    })
 ): ResourceReactPreview {
     let disassembly: Disassembly | undefined;
     function getDisassembly(signal?: AbortSignal) {
         if (disassembly) return disassembly;
-        const segment =
-            event.type === "CODE"
-                ? codeSegment(event.data)
-                : {data: event.data, offset: 0};
-        const result = disassemble68k(segment.data, segment.offset, signal);
+        const result = disassemble68k(getSegment(event.data), signal);
         if (result instanceof Promise) {
             return result.then(value => (disassembly = value));
         }
@@ -132,7 +132,7 @@ function DisassemblyView({
                         if ("labelOffset" in row) {
                             return (
                                 <LabelRow
-                                    key={branchLabel(row.labelOffset)}
+                                    key={`label-${row.labelOffset}`}
                                     offset={row.labelOffset}
                                     disassembly={disassembly}
                                     onJump={jumpToOffset}
@@ -176,24 +176,30 @@ function LabelRow({
         () => disassembly.referencesTo(offset),
         [disassembly, offset]
     );
+    const names = disassembly.entryPoints.get(offset);
+    const label = names ? names.join(" / ") : branchLabel(disassembly, offset);
     return (
         <div className="ResourceCodePreview-Label" style={{height: ROW_HEIGHT}}>
-            {branchLabel(offset)}:
-            <Select
-                className="ResourceCodePreview-References"
-                noLabel
-                title="Referenced by"
-                value=""
-                onChange={event => onJump(Number(event.currentTarget.value))}>
-                <option value="" disabled>
-                    Referenced by
-                </option>
-                {references.map(source => (
-                    <option key={source} value={source}>
-                        ${source.toString(16).toUpperCase()}
+            {label}:
+            {references.length > 0 && (
+                <Select
+                    className="ResourceCodePreview-References"
+                    noLabel
+                    title="Referenced by"
+                    value=""
+                    onChange={event =>
+                        onJump(Number(event.currentTarget.value))
+                    }>
+                    <option value="" disabled>
+                        Referenced by
                     </option>
-                ))}
-            </Select>
+                    {references.map(source => (
+                        <option key={source} value={source}>
+                            ${source.toString(16).toUpperCase()}
+                        </option>
+                    ))}
+                </Select>
+            )}
         </div>
     );
 }
@@ -276,17 +282,17 @@ function Operands({
                     event.stopPropagation();
                     onJump(target);
                 }}>
-                {branchLabel(target)}
+                {branchLabel(disassembly, target)}
             </span>
         </span>
     );
 }
 
-/** Insert one label line before each distinct branch target. */
+/** Insert one label line per address, even when several routines share it. */
 function createPreviewLines(disassembly: Disassembly): PreviewLines {
-    const {branchTargetRows} = disassembly;
+    const labelRows = getLabelRows(disassembly);
     // Each earlier label shifts the next one down by one line.
-    const labelLines = branchTargetRows.map((row, index) => row + index);
+    const labelLines = labelRows.map((row, index) => row + index);
 
     return {
         length: disassembly.length + labelLines.length,
@@ -303,9 +309,22 @@ function createPreviewLines(disassembly: Disassembly): PreviewLines {
             if (row < 0) return -1;
 
             // Count only preceding targets so a jump includes the label itself.
-            return row + lowerBound(branchTargetRows, row);
+            return row + lowerBound(labelRows, row);
         },
     };
+}
+
+function getLabelRows(disassembly: Disassembly): Readonly<Uint32Array> {
+    const {branchTargetRows, entryPoints} = disassembly;
+    if (!entryPoints.size) {
+        return branchTargetRows;
+    }
+
+    const rows = new Set(branchTargetRows);
+    for (const offset of entryPoints.keys()) {
+        rows.add(disassembly.rowIndexAt(offset));
+    }
+    return Uint32Array.from(rows).sort();
 }
 
 type PreviewLines = {

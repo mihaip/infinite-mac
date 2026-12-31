@@ -12,6 +12,11 @@ import {
 } from "@/emulator/common/toolbox/resources/icons";
 import "@/app/resources/ResourcePreview.css";
 import {
+    driverSegment,
+    hasDriverCode,
+} from "@/emulator/common/toolbox/resources/drivers";
+import {
+    codeSegment,
     isClassic68KCode,
     STANDALONE_CODE_TYPES,
 } from "@/emulator/common/toolbox/resources/code";
@@ -229,13 +234,18 @@ registerResourcePreviewer("snd ", {
 registerResourcePreviewer("CODE", {
     type: "react",
     supports: event => event.resourceId !== 0,
-    generator: createCodePreview,
+    generator: event => createCodePreview(event, codeSegment),
+});
+registerResourcePreviewer("DRVR", {
+    type: "react",
+    supports: event => hasDriverCode(event.data),
+    generator: event => createCodePreview(event, driverSegment),
 });
 for (const type of STANDALONE_CODE_TYPES) {
     registerResourcePreviewer(type, {
         type: "react",
         supports: event => isClassic68KCode(event.data),
-        generator: createCodePreview,
+        generator: event => createCodePreview(event),
     });
 }
 

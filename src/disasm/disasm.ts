@@ -9,6 +9,8 @@ export type Disassembly = {
     rowIndexAt(offset: number): number;
     /** Sorted, distinct row indices targeted by direct branches. */
     branchTargetRows: Readonly<Uint32Array>;
+    /** Routine names from the resource header, grouped by resource offset. */
+    entryPoints: ReadonlyMap<number, readonly string[]>;
     /** Resource offsets of direct branches to this address, in source order. */
     referencesTo(offset: number): readonly number[];
     /** Only destinations at row boundaries in this segment are indexed. */
@@ -34,28 +36,36 @@ export function initializeDisassembler(): Promise<void> {
     return (initialization ??= loadDisassemblerModule());
 }
 
+export type DisassemblyInput = {
+    data: Uint8Array;
+    offset: number;
+    /** Known instruction boundaries, in the same coordinates as offset. */
+    entryPoints?: ReadonlyMap<number, readonly string[]>;
+};
+
 /**
  * Decode 68K instructions using `offset` as the address of the first byte.
  * Rows are available synchronously once Wasm is ready. Keep the input
  * unchanged while using the result because rows may be decoded on demand.
  */
 export function disassemble68k(
-    data: Uint8Array,
-    offset: number,
+    input: DisassemblyInput,
     signal?: AbortSignal
 ): Disassembly | Promise<Disassembly> {
     function run(): Disassembly {
         signal?.throwIfAborted();
-        return createDisassembly(wasmModule!, data, offset);
+        return createDisassembly(wasmModule!, input);
     }
     return wasmModule ? run() : initializeDisassembler().then(run);
 }
 
 function createDisassembly(
     module: DisassemblerModule,
-    data: Uint8Array,
-    offset: number
+    {data, offset, entryPoints = new Map()}: DisassemblyInput
 ): Disassembly {
+    const entryPointOffsets = Array.from(entryPoints.keys()).sort(
+        (a, b) => a - b
+    );
     const {
         pageOffsets,
         firstPage,
@@ -63,7 +73,7 @@ function createDisassembly(
         sources,
         rowCount,
         branchTargetRows,
-    } = indexDisassembly(module, data, offset);
+    } = indexDisassembly(module, data, offset, entryPointOffsets);
 
     // Cache the last few decoded pages for short scrolls back and forth.
     const pageCache = new Map([[0, firstPage]]);
@@ -75,7 +85,12 @@ function createDisassembly(
         // the displayed addresses and PC-relative branch targets.
         const start = pageOffsets[page];
         const bytes = data.subarray(start, pageOffsets[page + 1]);
-        const rows = copyToWasmAndDecode(module, bytes, offset + start);
+        const rows = copyToWasmAndDecode(
+            module,
+            bytes,
+            offset + start,
+            entryPointOffsets
+        );
 
         if (pageCache.size === MAX_CACHED_PAGES) {
             // Map iterates in insertion order, so this evicts the oldest page.
@@ -88,6 +103,7 @@ function createDisassembly(
     return {
         length: rowCount,
         branchTargetRows,
+        entryPoints,
         rowAt(index) {
             const page = Math.floor(index / ROWS_PER_PAGE);
             return rowsForPage(page)[index % ROWS_PER_PAGE];
@@ -139,18 +155,18 @@ type DisassemblyIndex = {
 function indexDisassembly(
     module: DisassemblerModule,
     data: Uint8Array,
-    offset: number
+    offset: number,
+    entryPointOffsets: number[]
 ): DisassemblyIndex {
-    // Rust slices require a non-null pointer even for an empty segment.
-    const inputPtr = module._malloc(Math.max(1, data.length));
-    if (!inputPtr) throw new Error("Could not allocate disassembly input");
+    const input = copyInput(module, data, offset, entryPointOffsets);
     let indexPtr = 0;
     try {
-        module.HEAPU8.set(data, inputPtr);
         indexPtr = module._index_disassembly(
-            inputPtr,
+            input.dataPtr,
             data.length,
-            ROWS_PER_PAGE
+            ROWS_PER_PAGE,
+            input.entryPointsPtr,
+            input.entryPointCount
         );
 
         // Match index_disassembly in snow/frontend_im/src/disasm.rs. Copy
@@ -173,7 +189,7 @@ function indexDisassembly(
 
         const firstPage = decodeFromWasmMemory(
             module,
-            inputPtr,
+            input,
             pageOffsets[1] ?? data.length,
             offset
         );
@@ -187,7 +203,7 @@ function indexDisassembly(
         };
     } finally {
         if (indexPtr) module._free_disassembly_index(indexPtr);
-        module._free(inputPtr);
+        module._free(input.entryPointsPtr);
     }
 }
 
@@ -202,10 +218,18 @@ type DisassemblerModule = Pick<
     _index_disassembly(
         inputPtr: number,
         byteLength: number,
-        rowsPerPage: number
+        rowsPerPage: number,
+        entryPointsPtr: number,
+        entryPointCount: number
     ): number;
     _free_disassembly_index(indexPtr: number): void;
-    _disassemble(inputPtr: number, byteLength: number, offset: number): number;
+    _disassemble(
+        inputPtr: number,
+        byteLength: number,
+        offset: number,
+        entryPointsPtr: number,
+        entryPointCount: number
+    ): number;
     _free_disassembly(jsonPtr: number): void;
     UTF8ToString(ptr: number): string;
 };
@@ -218,29 +242,73 @@ async function loadDisassemblerModule(): Promise<void> {
     wasmModule = (await initialize()) as DisassemblerModule;
 }
 
+type WasmInput = {
+    entryPointsPtr: number;
+    entryPointCount: number;
+    dataPtr: number;
+};
+
+/** Put the entry point offsets first so the u32 array is aligned. */
+function copyInput(
+    module: DisassemblerModule,
+    data: Uint8Array,
+    offset: number,
+    entryPointOffsets: number[]
+): WasmInput {
+    const first = lowerBound(entryPointOffsets, offset);
+    const end = lowerBound(entryPointOffsets, offset + data.length);
+    const entryPointCount = end - first;
+    const entryPointBytes = entryPointCount * Uint32Array.BYTES_PER_ELEMENT;
+    // Rust slices require a non-null pointer even for an empty segment.
+    const entryPointsPtr = module._malloc(
+        entryPointBytes + Math.max(1, data.length)
+    );
+    if (!entryPointsPtr)
+        throw new Error("Could not allocate disassembly input");
+
+    if (entryPointCount) {
+        const relativeOffsets = new Uint32Array(
+            module.HEAPU8.buffer,
+            entryPointsPtr,
+            entryPointCount
+        );
+        for (let i = 0; i < entryPointCount; i++) {
+            relativeOffsets[i] = entryPointOffsets[first + i] - offset;
+        }
+    }
+    const dataPtr = entryPointsPtr + entryPointBytes;
+    module.HEAPU8.set(data, dataPtr);
+    return {entryPointsPtr, entryPointCount, dataPtr};
+}
+
 function copyToWasmAndDecode(
     module: DisassemblerModule,
     data: Uint8Array,
-    offset: number
+    offset: number,
+    entryPointOffsets: number[]
 ): DisassemblyRow[] {
-    const inputPtr = module._malloc(data.length);
-    if (!inputPtr) throw new Error("Could not allocate disassembly buffer");
+    const input = copyInput(module, data, offset, entryPointOffsets);
     try {
-        module.HEAPU8.set(data, inputPtr);
-        return decodeFromWasmMemory(module, inputPtr, data.length, offset);
+        return decodeFromWasmMemory(module, input, data.length, offset);
     } finally {
-        module._free(inputPtr);
+        module._free(input.entryPointsPtr);
     }
 }
 
 /** The caller owns the input buffer. Rust returns a separate JSON string. */
 function decodeFromWasmMemory(
     module: DisassemblerModule,
-    inputPtr: number,
+    input: WasmInput,
     byteLength: number,
     offset: number
 ): DisassemblyRow[] {
-    const jsonPtr = module._disassemble(inputPtr, byteLength, offset);
+    const jsonPtr = module._disassemble(
+        input.dataPtr,
+        byteLength,
+        offset,
+        input.entryPointsPtr,
+        input.entryPointCount
+    );
     try {
         return JSON.parse(module.UTF8ToString(jsonPtr));
     } finally {
