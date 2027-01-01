@@ -1,4 +1,4 @@
-import {useMemo, useSyncExternalStore, type CSSProperties} from "react";
+import {useMemo, type CSSProperties} from "react";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {DisclosureTriangle} from "@/controls/DisclosureTriangle";
@@ -9,7 +9,7 @@ import {
     type ResourceReference,
 } from "@/emulator/common/toolbox/resources/fields";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
-import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
+import {useRelatedResource} from "@/app/resources/useResourcesContext";
 import {
     ResourceThumbnail,
     ResourcePreviewBitmap,
@@ -126,15 +126,13 @@ import "@/controls/Input.css";
 import "@/app/resources/ResourceStructure.css";
 
 export function ResourceStructure({
+    event,
     fields,
     warning,
-    event,
-    store,
 }: {
+    event: ResourceLoadEvent;
     fields: ResourceField[];
     warning?: string;
-    event: ResourceLoadEvent;
-    store: ResourceEventsStore;
 }) {
     const appearance = useAppearance();
     return (
@@ -148,25 +146,18 @@ export function ResourceStructure({
             {warning && (
                 <div className="ResourceStructure-Warning">{warning}</div>
             )}
-            <ResourceFields
-                fields={fields}
-                event={event}
-                store={store}
-                depth={0}
-            />
+            <ResourceFields event={event} fields={fields} depth={0} />
         </div>
     );
 }
 
 function ResourceFields({
-    fields,
     event,
-    store,
+    fields,
     depth,
 }: {
-    fields: ResourceField[];
     event: ResourceLoadEvent;
-    store: ResourceEventsStore;
+    fields: ResourceField[];
     depth: number;
 }) {
     const selectBytes = useResourceByteSelection();
@@ -207,7 +198,9 @@ function ResourceFields({
                             <span className="ResourceStructure-Value">
                                 <span>
                                     {reference ? (
-                                        <ResourceLink reference={reference}>
+                                        <ResourceLink
+                                            origin={event}
+                                            reference={reference}>
                                             {value}
                                         </ResourceLink>
                                     ) : (
@@ -230,9 +223,8 @@ function ResourceFields({
                                 {reference &&
                                     hasResourceBitmapPreview(reference) && (
                                         <ResourceReferencePreview
+                                            origin={event}
                                             reference={reference}
-                                            event={event}
-                                            store={store}
                                             small={children !== undefined}
                                         />
                                     )}
@@ -246,9 +238,8 @@ function ResourceFields({
                             open={value === undefined}
                             summary={row}>
                             <ResourceFields
-                                fields={children}
                                 event={event}
-                                store={store}
+                                fields={children}
                                 depth={depth + 1}
                             />
                         </DisclosureTriangle>
@@ -283,39 +274,24 @@ function ResourceFieldBitmapPreview({
 }
 
 function ResourceReferencePreview({
+    origin,
     reference,
-    event,
-    store,
     small,
 }: {
+    origin: ResourceLoadEvent;
     reference: ResourceReference;
-    event: ResourceLoadEvent;
-    store: ResourceEventsStore;
     small: boolean;
 }) {
-    const resource = useSyncExternalStore(store.subscribe, () => {
-        const {type, resourceId} = reference;
-        const candidates =
-            type === "ICON"
-                ? // Per Inside Macintosh: Macintosh Toolbox Essentials, Finder Interface,
-                  // dialogs and menus prefer a cicn with the same ID as the
-                  // referenced ICON.
-                  ["cicn", "ICON"]
-                : // And the same thing for BNDL resources that ostensibly
-                  // reference/ ICN# but the color version is preferred.
-                  iconFamilyTypes(type, small);
-        for (const candidate of candidates) {
-            const resource = store.findResource(event, candidate, resourceId);
-            if (resource) return resource;
-        }
-    });
-    return resource ? (
-        <ResourceThumbnail
-            event={resource}
-            store={store}
-            size={small ? 16 : 32}
-        />
-    ) : null;
+    // Inside Macintosh: Macintosh Toolbox Essentials, Finder Interface.
+    // Dialogs prefer cicn to ICON. BNDL entries can refer to a whole icon
+    // family via ICN#, so prefer the best color member at the requested size.
+    const {type, resourceId} = reference;
+    const candidates =
+        type === "ICON" ? ["cicn", "ICON"] : iconFamilyTypes(type, small);
+    const resource = useRelatedResource(origin, candidates, resourceId);
+    if (!resource) return null;
+
+    return <ResourceThumbnail event={resource} size={small ? 16 : 32} />;
 }
 
 registerResourceStructure("ALRT", readAlertFields);

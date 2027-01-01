@@ -30,19 +30,17 @@ import {useSearchFilter} from "@/lib/search";
 import {formatByteSize, pluralize} from "@/lib/strings";
 import {initializeDisassembler} from "@/disasm/disasm";
 import {initializePict} from "@/pict/pict";
+import {useResourcesContext} from "@/app/resources/useResourcesContext";
 import "@/app/resources/ResourceEventList.css";
 
 export function ResourceEventList({
-    store,
     search,
     onSearchChange,
-    onSelect,
 }: {
-    store: ResourceEventsStore;
     search: string;
     onSearchChange: (value: string) => void;
-    onSelect: (event: ResourceLoadEvent) => void;
 }) {
+    const {store} = useResourcesContext();
     useEffect(() => {
         void initializePict().catch(error => {
             console.warn("Could not initialize PICT decoder", error);
@@ -122,11 +120,7 @@ export function ResourceEventList({
                                     ref={virtualizer.measureElement}
                                     data-index={item.index}
                                     style={{top: item.start}}>
-                                    <ResourceEvent
-                                        event={row.event}
-                                        store={store}
-                                        onSelect={onSelect}
-                                    />
+                                    <ResourceEvent event={row.event} />
                                 </li>
                             );
                         })}
@@ -193,21 +187,14 @@ function ResourceEventsHeader({
     );
 }
 
-function ResourceEvent({
-    event,
-    store,
-    onSelect,
-}: {
-    event: ResourceLoadEvent;
-    store: ResourceEventsStore;
-    onSelect: (event: ResourceLoadEvent) => void;
-}) {
+function ResourceEvent({event}: {event: ResourceLoadEvent}) {
+    const {openResource} = useResourcesContext();
     return (
         <Clickable
             tagName="div"
             className="ResourceEvent"
-            onClick={() => onSelect(event)}>
-            <ResourceThumbnail event={event} store={store} />
+            onClick={() => openResource(event)}>
+            <ResourceThumbnail event={event} />
             <span className="ResourceEvent-Label">
                 <strong>
                     {event.type} {event.resourceId}
@@ -216,7 +203,7 @@ function ResourceEvent({
             </span>
             <span className="ResourceEvent-Metadata">
                 <span>{formatByteSize(event.data.byteLength)}</span>
-                <ResourcePreviewMetadata event={event} store={store} />
+                <ResourcePreviewMetadata event={event} />
             </span>
         </Clickable>
     );

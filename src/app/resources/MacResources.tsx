@@ -3,7 +3,7 @@ import * as varz from "@/lib/varz";
 import {Drawer, DrawerContents} from "@/controls/Drawer";
 import {ResourceEventList} from "@/app/resources/ResourceEventList";
 import {ResourceDetail} from "@/app/resources/ResourceDetail";
-import {ResourceNavigationProvider} from "@/app/resources/useResourceNavigation";
+import {ResourcesContextProvider} from "@/app/resources/useResourcesContext";
 import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import resourcesIcon from "@/Images/Resources.png";
@@ -56,28 +56,20 @@ export function ResourceEvents({
         onBackToEvents
     );
     return (
-        <div
-            className="ResourceEvents"
-            onKeyDown={event => event.stopPropagation()}
-            onKeyUp={event => event.stopPropagation()}>
-            <ResourceEventList
-                store={store}
-                search={search}
-                onSearchChange={onSearchChange}
-                onSelect={openResource}
-            />
-            {history.map((event, index) => (
-                <ResourceNavigationProvider
-                    key={index}
-                    value={{event, store, openResource}}>
-                    <ResourceDetail
-                        event={event}
-                        store={store}
-                        onBack={goBack}
-                    />
-                </ResourceNavigationProvider>
-            ))}
-        </div>
+        <ResourcesContextProvider store={store} openResource={openResource}>
+            <div
+                className="ResourceEvents"
+                onKeyDown={event => event.stopPropagation()}
+                onKeyUp={event => event.stopPropagation()}>
+                <ResourceEventList
+                    search={search}
+                    onSearchChange={onSearchChange}
+                />
+                {history.map((event, index) => (
+                    <ResourceDetail key={index} event={event} onBack={goBack} />
+                ))}
+            </div>
+        </ResourcesContextProvider>
     );
 }
 

@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState, useSyncExternalStore} from "react";
+import {useResourcesContext} from "@/app/resources/useResourcesContext";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
 import {
@@ -9,9 +10,9 @@ import {
 
 /** Return undefined while rendering, or null when the type has no previewer. */
 export function useResourcePreview(
-    event: ResourceLoadEvent,
-    store: ResourceEventsStore
+    event: ResourceLoadEvent
 ): ResourcePreviewResult | null | undefined {
+    const {store} = useResourcesContext();
     const generation = hasResourcePreview(event)
         ? store.previews.generate(event)
         : undefined;

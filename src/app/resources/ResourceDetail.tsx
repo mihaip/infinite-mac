@@ -22,7 +22,6 @@ import {useResourcePreview} from "@/app/resources/useResourcePreview";
 import {
     formatResourceEventProgram,
     formatResourceEventSource,
-    type ResourceEventsStore,
 } from "@/emulator/ui/resource-events";
 import {
     hasResourcePreview,
@@ -32,11 +31,9 @@ import "@/app/resources/ResourceDetail.css";
 
 export function ResourceDetail({
     event,
-    store,
     onBack,
 }: {
     event: ResourceLoadEvent;
-    store: ResourceEventsStore;
     onBack: () => void;
 }) {
     const appearance = useAppearance();
@@ -87,28 +84,18 @@ export function ResourceDetail({
                             title="Preview"
                             action={
                                 <>
-                                    <ResourcePreviewMetadata
-                                        event={event}
-                                        store={store}
-                                    />
-                                    <ResourcePreviewActions
-                                        event={event}
-                                        store={store}
-                                    />
+                                    <ResourcePreviewMetadata event={event} />
+                                    <ResourcePreviewActions event={event} />
                                 </>
                             }>
-                            <ResourcePreview event={event} store={store} />
+                            <ResourcePreview event={event} />
                         </ResourceDetailSection>
                     )}
                     {structure && (
                         <ResourceDetailSection
                             title="Structure"
                             className="ResourceDetail-Structure">
-                            <ResourceStructure
-                                {...structure}
-                                event={event}
-                                store={store}
-                            />
+                            <ResourceStructure {...structure} event={event} />
                         </ResourceDetailSection>
                     )}
                 </ResourceByteSelectionProvider>
@@ -173,15 +160,9 @@ function ResourceRawActions({event}: {event: ResourceLoadEvent}) {
     );
 }
 
-function ResourcePreviewActions({
-    event,
-    store,
-}: {
-    event: ResourceLoadEvent;
-    store: ResourceEventsStore;
-}) {
+function ResourcePreviewActions({event}: {event: ResourceLoadEvent}) {
     const showToast = useToast();
-    const preview = useResourcePreview(event, store);
+    const preview = useResourcePreview(event);
     if (preview?.type === "react" && preview.download) {
         return (
             <ResourcePreviewDownloadActions

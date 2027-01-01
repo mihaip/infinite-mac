@@ -1,20 +1,29 @@
 import {type ReactNode} from "react";
 import {Clickable} from "@/controls/Clickable";
 import {
-    useResourceNavigation,
-    type ResourceReference,
-} from "@/app/resources/useResourceNavigation";
+    useRelatedResource,
+    useResourcesContext,
+} from "@/app/resources/useResourcesContext";
+import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
+import {type ResourceReference} from "@/emulator/common/toolbox/resources/fields";
 import "@/app/resources/ResourceLink.css";
 
 export function ResourceLink({
+    origin,
     reference,
     children,
 }: {
+    origin: ResourceLoadEvent;
     reference: ResourceReference;
     children: ReactNode;
 }) {
-    const {canOpenResource, openResource} = useResourceNavigation(reference);
-    if (!canOpenResource()) {
+    const {openResource} = useResourcesContext();
+    const resource = useRelatedResource(
+        origin,
+        reference.type,
+        reference.resourceId
+    );
+    if (!resource) {
         return <>{children}</>;
     }
 
@@ -24,7 +33,7 @@ export function ResourceLink({
             onClick={event => {
                 event.preventDefault();
                 event.stopPropagation();
-                openResource();
+                openResource(resource);
             }}>
             {children}
         </Clickable>

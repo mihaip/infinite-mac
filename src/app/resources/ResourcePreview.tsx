@@ -1,5 +1,4 @@
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
-import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
 import {
     registerResourcePreviewer,
     type ResourcePreviewImage,
@@ -34,14 +33,8 @@ import {createCodePreview} from "@/app/resources/ResourceCodePreview";
 import {createSoundPreview} from "@/app/resources/ResourceSoundPreview";
 import {decodeSystemErrorIcons} from "@/emulator/common/toolbox/resources/system-errors";
 
-export function ResourcePreview({
-    event,
-    store,
-}: {
-    event: ResourceLoadEvent;
-    store: ResourceEventsStore;
-}) {
-    const preview = useResourcePreview(event, store);
+export function ResourcePreview({event}: {event: ResourceLoadEvent}) {
+    const preview = useResourcePreview(event);
     if (preview === null) return null;
     if (preview === undefined) {
         return <div>Rendering preview…</div>;
@@ -60,14 +53,12 @@ export function ResourcePreview({
 
 export function ResourceThumbnail({
     event,
-    store,
     size = THUMBNAIL_SIZE,
 }: {
     event: ResourceLoadEvent;
-    store: ResourceEventsStore;
     size?: number;
 }) {
-    const preview = useResourcePreview(event, store);
+    const preview = useResourcePreview(event);
     return (
         <span className="ResourceThumbnail" style={{width: size, height: size}}>
             {preview?.type === "image" && preview.images[0] ? (
@@ -94,14 +85,8 @@ export function ResourceThumbnail({
     );
 }
 
-export function ResourcePreviewMetadata({
-    event,
-    store,
-}: {
-    event: ResourceLoadEvent;
-    store: ResourceEventsStore;
-}) {
-    const preview = useResourcePreview(event, store);
+export function ResourcePreviewMetadata({event}: {event: ResourceLoadEvent}) {
+    const preview = useResourcePreview(event);
     if (preview?.type === "react" && preview.metadata) {
         return (
             <span className="ResourcePreviewMetadata">{preview.metadata}</span>
