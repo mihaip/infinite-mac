@@ -1,6 +1,5 @@
 import {useMemo, type CSSProperties} from "react";
-import classNames from "classnames";
-import {useAppearance} from "@/controls/Appearance";
+import {Inset} from "@/controls/Inset";
 import {DisclosureTriangle} from "@/controls/DisclosureTriangle";
 import {Clickable} from "@/controls/Clickable";
 import {ByteOffset} from "@/controls/ByteOffset";
@@ -122,7 +121,6 @@ import {
     readQueryFields,
 } from "@/emulator/common/toolbox/resources/system";
 import {formatByteSize} from "@/lib/strings";
-import "@/controls/Input.css";
 import "@/app/resources/ResourceStructure.css";
 
 export function ResourceStructure({
@@ -134,20 +132,13 @@ export function ResourceStructure({
     fields: ResourceField[];
     warning?: string;
 }) {
-    const appearance = useAppearance();
     return (
-        <div
-            className={classNames(
-                "ResourceStructure",
-                "Input",
-                "Input-Flush",
-                `Input-${appearance}`
-            )}>
+        <Inset flush className="ResourceStructure">
             {warning && (
                 <div className="ResourceStructure-Warning">{warning}</div>
             )}
             <ResourceFields event={event} fields={fields} depth={0} />
-        </div>
+        </Inset>
     );
 }
 

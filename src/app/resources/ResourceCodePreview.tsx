@@ -1,6 +1,5 @@
 import {useLayoutEffect, useMemo, useState, type RefCallback} from "react";
-import classNames from "classnames";
-import {useAppearance} from "@/controls/Appearance";
+import {Inset} from "@/controls/Inset";
 import {Clickable} from "@/controls/Clickable";
 import {ResourceLink} from "@/app/resources/ResourceLink";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
@@ -84,7 +83,6 @@ function DisassemblyView({
     disassembly: Disassembly;
     event: ResourceLoadEvent;
 }) {
-    const appearance = useAppearance();
     const preview = useMemo(
         () => createPreviewLines(disassembly),
         [disassembly]
@@ -122,13 +120,9 @@ function DisassemblyView({
     }
 
     return (
-        <div
-            className={classNames(
-                "ResourceCodePreview",
-                "Input",
-                "Input-Flush",
-                `Input-${appearance}`
-            )}
+        <Inset
+            flush
+            className="ResourceCodePreview"
             ref={scrollerRef}
             tabIndex={0}>
             {lines ? (
@@ -166,7 +160,7 @@ function DisassemblyView({
             ) : (
                 <div>Could not disassemble this resource.</div>
             )}
-        </div>
+        </Inset>
     );
 }
 

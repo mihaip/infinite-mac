@@ -1,4 +1,4 @@
-.Input {
+:where(.Input) {
     border-image-slice: 4 fill;
     border-image-width: 4px;
     border-width: 4px;
@@ -10,19 +10,24 @@
     font-family: "Helvetica", "Arial", sans-serif;
 }
 
-.Input-Flush {
-    padding: 0;
+:where(.Inset) {
     border-style: solid;
+    padding: 2px;
+}
+
+:where(.Inset-Flush) {
+    background: #fff;
+    padding: 0;
     /* Omit the two pixels of padding baked into the input border. */
     border-width: 2px;
     border-image-width: 2px;
-    border-image-slice: 2 fill;
+    border-image-slice: 2;
 }
 
-.Input-Flush.Input-Classic {
+.Inset-Flush.Input-Classic {
     border-width: 1px;
     border-image-width: 1px;
-    border-image-slice: 1 fill;
+    border-image-slice: 1;
 }
 
 .Input[type="number"] {

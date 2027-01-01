@@ -1,4 +1,4 @@
-.HexView.Input {
+.HexView {
     display: flex;
     flex-direction: column;
     min-width: 0;

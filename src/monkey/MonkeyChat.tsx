@@ -1,6 +1,6 @@
 import "@/monkey/MonkeyChat.css";
 import classNames from "classnames";
-import {useAppearance} from "@/controls/Appearance";
+import {Inset} from "@/controls/Inset";
 import {TextArea} from "@/controls/TextArea";
 import {Button} from "@/controls/Button";
 import {type Message, useChat} from "@/monkey/useChat";
@@ -28,8 +28,6 @@ export function MonkeyChat({
     useEffect(() => {
         varz.increment("monkey_chat:shown");
     }, []);
-
-    const appearance = useAppearance();
 
     const [apiKey, setAPIKey, apiKeyProvider] = useProviderAPIKey(provider);
     const {collectProviderAPIKey, collectProviderAPIKeyDialog} =
@@ -86,14 +84,7 @@ export function MonkeyChat({
 
     return (
         <div className="MonkeyChat">
-            <div
-                className={classNames(
-                    // We want an input-like border, but we're not actually an input.
-                    "Input",
-                    `Input-${appearance}`,
-                    "MonkeyChat-Messages"
-                )}
-                ref={scrollableRef}>
+            <Inset className="MonkeyChat-Messages" ref={scrollableRef}>
                 {waitingForResponse && <MonkeyChatWaitingMessagePlaceholder />}
                 {messages.map((_, i) => (
                     <MonkeyChatMessage
@@ -112,7 +103,7 @@ export function MonkeyChat({
                     setProviderAPIKey={setAPIKey}
                     collectProviderAPIKey={collectProviderAPIKey}
                 />
-            </div>
+            </Inset>
             <div className="MonkeyChat-Input">
                 <TextArea
                     placeholder="Send an instruction to the LLM…"

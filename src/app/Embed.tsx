@@ -21,7 +21,7 @@ import {
     type EmulatorSettings,
 } from "@/emulator/ui/settings";
 import {EmbedDocs} from "@/app/EmbedDocs";
-import classNames from "classnames";
+import {Inset} from "@/controls/Inset";
 import {type EmulatorConfigFlags} from "@/emulator/common/common";
 
 export function Embed({
@@ -286,14 +286,7 @@ export function Embed({
 
                 <div className="CustomFields-Row Embed-HTML-Row">
                     <span className="CustomFields-Label">HTML:</span>
-                    <div
-                        className={classNames(
-                            "Input",
-                            `Input-${appearance}`,
-                            "Embed-HTML"
-                        )}>
-                        {html}
-                    </div>
+                    <Inset className="Embed-HTML">{html}</Inset>
                 </div>
             </Dialog>
         </AppearanceProvider>

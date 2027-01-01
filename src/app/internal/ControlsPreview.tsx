@@ -21,6 +21,7 @@ import {
 import {DisclosureTriangle} from "@/controls/DisclosureTriangle";
 import {Group} from "@/controls/Group";
 import {Input} from "@/controls/Input";
+import {Inset} from "@/controls/Inset";
 import {ImageWell} from "@/controls/ImageWell";
 import {Placard} from "@/controls/Placard";
 import {Select} from "@/controls/Select";
@@ -157,6 +158,12 @@ function AppearancePreview({
                         open>
                         <p>Visible content.</p>
                     </DisclosureTriangle>
+                </Group>
+                <Group label="Insets">
+                    <div className="ControlsPreview-Row">
+                        <Inset>Standard</Inset>
+                        <Inset flush>Flush</Inset>
+                    </div>
                 </Group>
                 <Group label="Image wells">
                     <ImageWell>

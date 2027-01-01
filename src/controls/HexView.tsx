@@ -15,11 +15,11 @@ import {
 } from "react";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
+import {Inset} from "@/controls/Inset";
 import {ByteOffset} from "@/controls/ByteOffset";
 import {FixedHeightRows, useFixedHeightRows} from "@/controls/FixedHeightRows";
 import {Placard} from "@/controls/Placard";
 import {bytesToHexText, HEX_BYTES, pluralize} from "@/lib/strings";
-import "@/controls/Input.css";
 import "@/controls/HexView.css";
 
 export type HexViewHandle = {
@@ -50,14 +50,9 @@ export const HexView = forwardRef(function HexView(
     });
 
     return (
-        <div
-            className={classNames(
-                "HexView",
-                `HexView-${appearance}`,
-                "Input",
-                "Input-Flush",
-                `Input-${appearance}`
-            )}
+        <Inset
+            flush
+            className={classNames("HexView", `HexView-${appearance}`)}
             style={
                 {
                     "--hex-columns": `${hexPosition(bytesPerRow - 1) + 2}ch`,
@@ -86,7 +81,7 @@ export const HexView = forwardRef(function HexView(
                 )}
             </div>
             <HexSelectionStatus data={data} selection={selection} />
-        </div>
+        </Inset>
     );
 });
 
