@@ -53,6 +53,26 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
             ...words(4, 0x3f3c, 1, 0xa9f0),
             ...words(20, 0x3f3c, 2, 0xa9f0),
         ]),
+        relatedResources: [
+            {
+                type: "CODE",
+                resourceId: 1,
+                data: Uint8Array.from([
+                    ...words(0, 1),
+                    ...words(0x4ead, 42, 0x4e75), // JSR through the second entry.
+                ]),
+            },
+            {
+                type: "CODE",
+                resourceId: 2,
+                data: Uint8Array.from([
+                    ...words(8, 1),
+                    ...words(0x4e56, 0, 0x7000, 0x7200),
+                    ...words(0x7400, 0x7600, 0x4e5e, 0x4e75),
+                    ...words(0x7001, 0x4e75),
+                ]),
+            },
+        ],
     },
     {
         id: "code-zero-far",

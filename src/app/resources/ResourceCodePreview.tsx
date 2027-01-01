@@ -2,7 +2,9 @@ import {useLayoutEffect, useMemo, useState, type RefCallback} from "react";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {Clickable} from "@/controls/Clickable";
+import {ResourceLink} from "@/app/resources/ResourceLink";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
+import {useRelatedResource} from "@/app/resources/useResourcesContext";
 import {Select} from "@/controls/Select";
 import {ByteOffset} from "@/controls/ByteOffset";
 import {FixedHeightRows, useFixedHeightRows} from "@/controls/FixedHeightRows";
@@ -16,6 +18,10 @@ import {
     type DisassemblyRow,
 } from "@/disasm/disasm";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
+import {
+    jumpTableDisplacement,
+    resolveCodeResourceId,
+} from "@/emulator/common/toolbox/resources/code";
 import {type ResourceReactPreview} from "@/emulator/ui/resource-preview";
 import "@/app/resources/ResourceCodePreview.css";
 
@@ -68,15 +74,15 @@ function ResourceCodePreview({
     if (!result) return <div>Disassembling…</div>;
     if (typeof result === "string") return <div>{result}</div>;
     if (!result.length) return <div>No machine code</div>;
-    return <DisassemblyView disassembly={result} data={event.data} />;
+    return <DisassemblyView disassembly={result} event={event} />;
 }
 
 function DisassemblyView({
     disassembly,
-    data,
+    event,
 }: {
     disassembly: Disassembly;
-    data: Uint8Array;
+    event: ResourceLoadEvent;
 }) {
     const appearance = useAppearance();
     const preview = useMemo(
@@ -145,7 +151,7 @@ function DisassemblyView({
                             <InstructionRow
                                 key={row.offset}
                                 row={row}
-                                data={data}
+                                event={event}
                                 disassembly={disassembly}
                                 onJump={jumpToOffset}
                                 targetRef={
@@ -207,20 +213,20 @@ function LabelRow({
 
 function InstructionRow({
     row,
-    data,
+    event,
     disassembly,
     onJump,
     targetRef,
 }: {
     row: DisassemblyRow;
-    data: Uint8Array;
+    event: ResourceLoadEvent;
     disassembly: Disassembly;
     onJump: (target: number) => void;
     targetRef?: RefCallback<HTMLDivElement>;
 }) {
     const selectBytes = useResourceByteSelection();
     const {offset, length, mnemonic, trap} = row;
-    const bytes = data.subarray(offset, offset + length);
+    const bytes = event.data.subarray(offset, offset + length);
 
     return (
         <div
@@ -246,6 +252,8 @@ function InstructionRow({
                     </span>
                     <Operands
                         row={row}
+                        origin={event}
+                        bytes={bytes}
                         disassembly={disassembly}
                         onJump={onJump}
                     />
@@ -260,14 +268,33 @@ function InstructionRow({
 
 function Operands({
     row,
+    origin,
+    bytes,
     disassembly,
     onJump,
 }: {
     row: DisassemblyRow;
+    origin: ResourceLoadEvent;
+    bytes: Uint8Array;
     disassembly: Disassembly;
     onJump: (target: number) => void;
 }) {
     const {operands, target} = row;
+    if (origin.type === "CODE") {
+        const displacement = jumpTableDisplacement(bytes, row.opcode);
+        if (displacement !== undefined) {
+            return (
+                <span>
+                    {operands}
+                    <JumpTableReference
+                        displacement={displacement}
+                        origin={origin}
+                    />
+                </span>
+            );
+        }
+    }
+
     if (target === undefined || !disassembly.isBranchTarget(target)) {
         return <span>{operands}</span>;
     }
@@ -285,6 +312,38 @@ function Operands({
                 }}>
                 {branchLabel(disassembly, target)}
             </Clickable>
+        </span>
+    );
+}
+
+// Subscribe only for visible calls. CODE 0 and the target segment can each
+// arrive after the caller, without invalidating its disassembly.
+function JumpTableReference({
+    displacement,
+    origin,
+}: {
+    displacement: number;
+    origin: ResourceLoadEvent;
+}) {
+    const codeZero = useRelatedResource(origin, "CODE", 0);
+    if (!codeZero) return null;
+
+    const targetResourceId = resolveCodeResourceId(codeZero.data, displacement);
+    if (
+        targetResourceId === undefined ||
+        targetResourceId === origin.resourceId
+    ) {
+        return null;
+    }
+
+    return (
+        <span className="ResourceCodePreview-Comment">
+            {" ; "}
+            <ResourceLink
+                origin={origin}
+                reference={{type: "CODE", resourceId: targetResourceId}}>
+                CODE {targetResourceId}
+            </ResourceLink>
         </span>
     );
 }
