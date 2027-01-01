@@ -14,7 +14,6 @@ import {
     type RefObject,
 } from "react";
 import classNames from "classnames";
-import {useAppearance} from "@/controls/Appearance";
 import {Inset} from "@/controls/Inset";
 import {ByteOffset} from "@/controls/ByteOffset";
 import {FixedHeightRows, useFixedHeightRows} from "@/controls/FixedHeightRows";
@@ -31,7 +30,6 @@ export const HexView = forwardRef(function HexView(
     {data}: {data: Uint8Array},
     ref: ForwardedRef<HexViewHandle>
 ) {
-    const appearance = useAppearance();
     const {scrollerRef, bytesPerRow, rows, layout, scale} =
         useHexViewLayout(data);
     const {selection, handlers, selectBytes} = useHexViewSelection({
@@ -52,7 +50,7 @@ export const HexView = forwardRef(function HexView(
     return (
         <Inset
             flush
-            className={classNames("HexView", `HexView-${appearance}`)}
+            className="HexView"
             style={
                 {
                     "--hex-columns": `${hexPosition(bytesPerRow - 1) + 2}ch`,

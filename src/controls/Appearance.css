@@ -38,6 +38,26 @@ https://tinkerdifferent.com/resources/collection-of-classic-apple-fonts-for-your
     --appearance-text-secondary: #444;
 }
 
+:root,
+.Appearance-Classic,
+.Appearance-Platinum,
+.Appearance-Aqua,
+.Appearance-NeXT,
+.Appearance-BeOS {
+    --appearance-selection-background: #000;
+    --appearance-selection-foreground: #fff;
+}
+
+/* System 7.5 Color control panel, MENU and 'rgb ' -4048, Purple. */
+.Appearance-Classic.Appearance-System7 {
+    --appearance-selection-background: #ccf;
+    --appearance-selection-foreground: #000;
+}
+
+.Appearance-Platinum {
+    --appearance-selection-background: #6666c5;
+}
+
 .AppearanceSystemFont-Classic {
     font-family: "ChicagoFLF", "Helvetica", "Arial", sans-serif;
     font-weight: normal !important;

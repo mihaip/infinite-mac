@@ -4,6 +4,7 @@ import {Button} from "@/controls/Button";
 import "@/controls/Dialog.css";
 import classNames from "classnames";
 import {
+    appearanceClassNames,
     appearanceSystemFont,
     useAppearance,
     useAppearanceVariant,
@@ -93,16 +94,14 @@ export function DialogFrame({
     className?: string;
 }) {
     const appearance = useAppearance();
-    const appearanceVariant = useAppearanceVariant();
+    const variant = useAppearanceVariant();
     return (
         <div
             className={classNames(
                 "Dialog",
                 `Dialog-${appearance}`,
-                `Appearance-${appearance}`,
-                {
-                    "Dialog-System7": appearanceVariant === "System7",
-                },
+                appearanceClassNames(appearance, variant),
+                {"Dialog-System7": variant === "System7"},
                 className
             )}>
             {children}

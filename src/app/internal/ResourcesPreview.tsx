@@ -1,5 +1,5 @@
 import {useEffect, useState, type ChangeEvent} from "react";
-import {AppearanceProvider, type Appearance} from "@/controls/Appearance";
+import {AppearanceProvider} from "@/controls/Appearance";
 import {DrawerContents, DrawersContainer} from "@/controls/Drawer";
 import {Input} from "@/controls/Input";
 import {Select} from "@/controls/Select";
@@ -15,7 +15,8 @@ import {
 import "@/app/internal/ResourcesPreview.css";
 
 export default function ResourcesPreview() {
-    const [appearance, setAppearance] = useState<Appearance>("Platinum");
+    const [appearance, setAppearance] = useState<PreviewAppearance>("Platinum");
+    const isSystem7 = appearance === "System 7";
     const [resource, setResource] = useState<ResourcePreviewSample | undefined>(
         () => {
             const sampleId = iso().location.searchParams.get("sample");
@@ -107,10 +108,11 @@ export default function ResourcesPreview() {
                                 value={appearance}
                                 onChange={event =>
                                     setAppearance(
-                                        event.currentTarget.value as Appearance
+                                        event.currentTarget
+                                            .value as PreviewAppearance
                                     )
                                 }>
-                                {["Classic", "Platinum"].map(appearance => (
+                                {APPEARANCES.map(appearance => (
                                     <option key={appearance}>
                                         {appearance}
                                     </option>
@@ -191,7 +193,9 @@ export default function ResourcesPreview() {
                         <output>{toastText}</output>
                     </aside>
                     <section className="ResourcesPreview-Drawer">
-                        <AppearanceProvider appearance={appearance}>
+                        <AppearanceProvider
+                            appearance={isSystem7 ? "Classic" : appearance}
+                            variant={isSystem7 ? "System7" : undefined}>
                             <DrawersContainer placement="right">
                                 <DrawerContents className="MacResources-Contents">
                                     <ResourceSession
@@ -209,6 +213,9 @@ export default function ResourcesPreview() {
         </AppearanceProvider>
     );
 }
+
+const APPEARANCES = ["Classic", "System 7", "Platinum"] as const;
+type PreviewAppearance = (typeof APPEARANCES)[number];
 
 function ResourceSession({
     resource,

@@ -1,4 +1,5 @@
 import {createContext, type PropsWithChildren, useContext} from "react";
+import classNames from "classnames";
 import "@/controls/Appearance.css";
 
 export type Appearance = "Classic" | "Platinum" | "Aqua" | "NeXT" | "BeOS";
@@ -34,6 +35,17 @@ export function useAppearance(): Appearance {
 
 export function useAppearanceVariant(): AppearanceVariant | undefined {
     return useContext(AppearanceVariantContext);
+}
+
+/** Apply these classes at a view's root so descendants inherit its theme. */
+export function appearanceClassNames(
+    appearance: Appearance,
+    variant: AppearanceVariant | undefined
+): string {
+    return classNames(
+        `Appearance-${appearance}`,
+        variant && `Appearance-${variant}`
+    );
 }
 
 export function appearanceSystemFont(appearance: Appearance) {

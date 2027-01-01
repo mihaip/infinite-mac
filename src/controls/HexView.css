@@ -51,12 +51,8 @@
 }
 
 .HexView ::highlight(hex-view-primary) {
-    color: #fff;
-    background-color: #000;
-}
-
-.HexView-Platinum ::highlight(hex-view-primary) {
-    background-color: #6666c5;
+    color: var(--appearance-selection-foreground);
+    background-color: var(--appearance-selection-background);
 }
 
 .HexView ::highlight(hex-view-linked),

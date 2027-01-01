@@ -7,7 +7,12 @@ import {
     useEffect,
     useState,
 } from "react";
-import {appearanceSystemFont, useAppearance} from "@/controls/Appearance";
+import {
+    appearanceClassNames,
+    appearanceSystemFont,
+    useAppearance,
+    useAppearanceVariant,
+} from "@/controls/Appearance";
 import classNames from "classnames";
 import {Placard} from "@/controls/Placard";
 import "@/controls/Drawer.css";
@@ -104,12 +109,13 @@ export function DrawerContents({
     className,
 }: PropsWithChildren<{className?: string}>) {
     const appearance = useAppearance();
+    const variant = useAppearanceVariant();
     return (
         <div
             className={classNames(
                 "Drawer-Contents",
                 `Drawer-Contents-${appearance}`,
-                `Appearance-${appearance}`,
+                appearanceClassNames(appearance, variant),
                 className
             )}>
             {children}
