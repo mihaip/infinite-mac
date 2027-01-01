@@ -12,3 +12,8 @@
 .ResourceEvents > * {
     grid-area: 1 / 1;
 }
+
+.ResourceEvents > :not(:last-child) {
+    /* Retain each view's viewport, scroll position, and disclosure state. */
+    visibility: hidden;
+}

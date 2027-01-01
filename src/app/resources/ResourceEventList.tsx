@@ -5,8 +5,8 @@ import {
     useMemo,
     useSyncExternalStore,
 } from "react";
-import classNames from "classnames";
 import {defaultRangeExtractor, type Range} from "@tanstack/react-virtual";
+import {Clickable} from "@/controls/Clickable";
 import {DrawerHeader} from "@/controls/Drawer";
 import {Input} from "@/controls/Input";
 import {Placard} from "@/controls/Placard";
@@ -37,13 +37,11 @@ export function ResourceEventList({
     search,
     onSearchChange,
     onSelect,
-    hidden,
 }: {
     store: ResourceEventsStore;
     search: string;
     onSearchChange: (value: string) => void;
     onSelect: (event: ResourceLoadEvent) => void;
-    hidden: boolean;
 }) {
     useEffect(() => {
         void initializePict().catch(error => {
@@ -68,10 +66,7 @@ export function ResourceEventList({
         virtualizer.scrollToEnd();
     }, [store, search, virtualizer]);
     return (
-        <div
-            className={classNames("ResourceEventList", {
-                "ResourceEventList-Hidden": hidden,
-            })}>
+        <div className="ResourceEventList">
             <ResourceEventsHeader
                 snapshot={snapshot}
                 search={search}
@@ -208,7 +203,10 @@ function ResourceEvent({
     onSelect: (event: ResourceLoadEvent) => void;
 }) {
     return (
-        <div className="ResourceEvent" onClick={() => onSelect(event)}>
+        <Clickable
+            tagName="div"
+            className="ResourceEvent"
+            onClick={() => onSelect(event)}>
             <ResourceThumbnail event={event} store={store} />
             <span className="ResourceEvent-Label">
                 <strong>
@@ -220,7 +218,7 @@ function ResourceEvent({
                 <span>{formatByteSize(event.data.byteLength)}</span>
                 <ResourcePreviewMetadata event={event} store={store} />
             </span>
-        </div>
+        </Clickable>
     );
 }
 

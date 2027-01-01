@@ -4,7 +4,6 @@ import {DrawerContents, DrawersContainer} from "@/controls/Drawer";
 import {Input} from "@/controls/Input";
 import {Select} from "@/controls/Select";
 import {ResourceEvents} from "@/app/resources/MacResources";
-import {ResourceDetail} from "@/app/resources/ResourceDetail";
 import {ResourceEventsStore} from "@/emulator/ui/resource-events";
 import {ToastProvider} from "@/lib/toast";
 import {iso} from "@/lib/iso";
@@ -53,6 +52,12 @@ export default function ResourcesPreview() {
         setToastText("");
     }
 
+    function selectView(view: ResourcePreviewView) {
+        // Explicit view switches restart the session; Back only updates the setting.
+        setView(view);
+        setRevision(previous => previous + 1);
+    }
+
     async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
         const file = event.currentTarget.files?.[0];
         // Allow choosing the same file again after editing it externally.
@@ -82,7 +87,7 @@ export default function ResourcesPreview() {
                                     type="radio"
                                     name="resource-view"
                                     checked={view === "events"}
-                                    onChange={() => setView("events")}
+                                    onChange={() => selectView("events")}
                                 />
                                 Events
                             </label>
@@ -91,7 +96,7 @@ export default function ResourcesPreview() {
                                     type="radio"
                                     name="resource-view"
                                     checked={view === "detail"}
-                                    onChange={() => setView("detail")}
+                                    onChange={() => selectView("detail")}
                                 />
                                 Detail
                             </label>
@@ -238,15 +243,10 @@ function ResourceSession({
         }
         return store;
     });
-    if (view === "detail") {
-        const event = store.getSnapshot().events[0];
-        return event ? (
-            <ResourceDetail
-                event={event}
-                store={store}
-                onBack={() => onViewChange("events")}
-            />
-        ) : (
+    const initialEvent =
+        view === "detail" ? store.getSnapshot().events[0] : undefined;
+    if (view === "detail" && !initialEvent) {
+        return (
             <p className="ResourcesPreview-Empty">
                 Choose a resource file and enter its type to see the detail
                 view.
@@ -258,6 +258,8 @@ function ResourceSession({
             store={store}
             search={search}
             onSearchChange={setSearch}
+            initialEvent={initialEvent}
+            onBackToEvents={() => onViewChange("events")}
         />
     );
 }

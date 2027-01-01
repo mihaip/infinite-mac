@@ -328,6 +328,7 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
                     ...words(128, 0),
                 ]),
             },
+            {type: "PICT", resourceId: 128, data: picture()},
         ],
     },
     {

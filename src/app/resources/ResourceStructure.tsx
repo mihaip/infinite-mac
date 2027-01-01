@@ -2,6 +2,7 @@ import {useMemo, useSyncExternalStore, type CSSProperties} from "react";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
 import {DisclosureTriangle} from "@/controls/DisclosureTriangle";
+import {Clickable} from "@/controls/Clickable";
 import {ByteOffset} from "@/controls/ByteOffset";
 import {
     type ResourceField,
@@ -15,6 +16,7 @@ import {
 } from "@/app/resources/ResourcePreview";
 import {type DecodedBitmap} from "@/emulator/common/toolbox/bitmap-decoding";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
+import {ResourceLink} from "@/app/resources/ResourceLink";
 import {registerResourceStructure} from "@/emulator/ui/resource-structure";
 import {
     hasResourceBitmapPreview,
@@ -187,16 +189,31 @@ function ResourceFields({
                     index
                 ) => {
                     const row = (
-                        <button
+                        <Clickable
                             key={index}
+                            tagName="div"
                             className="ResourceStructure-Field"
-                            disabled={!length}
-                            onClick={() => selectBytes(offset, length)}
+                            onClick={
+                                length
+                                    ? event => {
+                                          event.preventDefault();
+                                          selectBytes(offset, length);
+                                      }
+                                    : undefined
+                            }
                             title={`Byte ${offset} · ${formatByteSize(length)}`}>
                             <ByteOffset offset={offset} />
                             <strong>{name}</strong>
                             <span className="ResourceStructure-Value">
-                                <span>{value}</span>
+                                <span>
+                                    {reference ? (
+                                        <ResourceLink reference={reference}>
+                                            {value}
+                                        </ResourceLink>
+                                    ) : (
+                                        value
+                                    )}
+                                </span>
                                 {color && (
                                     <span
                                         className="ResourceStructure-Color"
@@ -220,7 +237,7 @@ function ResourceFields({
                                         />
                                     )}
                             </span>
-                        </button>
+                        </Clickable>
                     );
                     return children ? (
                         <DisclosureTriangle

@@ -22,13 +22,8 @@
 
 .ResourceStructure-Field {
     gap: 8px;
-    width: 100%;
     padding: 0 8px 0 0;
-    border: 0;
     background: #fff;
-    color: inherit;
-    font: inherit;
-    text-align: left;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
@@ -56,11 +51,11 @@
     flex: none;
 }
 
-.ResourceStructure-Field:enabled:hover {
+.ResourceStructure-Field[tabindex]:hover {
     background: #f3f3f3;
 }
 
-.ResourceStructure-Field:enabled:active {
+.ResourceStructure-Field[tabindex]:active {
     background: #ddd;
 }
 

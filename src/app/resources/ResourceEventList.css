@@ -5,11 +5,6 @@
     flex-direction: column;
 }
 
-.ResourceEventList-Hidden {
-    /* Keep the virtualized list's viewport and scroll position while in detail. */
-    visibility: hidden;
-}
-
 .ResourceEventsHeader.Drawer-Header {
     flex: none;
     flex-direction: column;

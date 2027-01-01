@@ -1,6 +1,7 @@
 import {useLayoutEffect, useMemo, useState, type RefCallback} from "react";
 import classNames from "classnames";
 import {useAppearance} from "@/controls/Appearance";
+import {Clickable} from "@/controls/Clickable";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
 import {Select} from "@/controls/Select";
 import {ByteOffset} from "@/controls/ByteOffset";
@@ -276,14 +277,14 @@ function Operands({
     return (
         <span>
             {prefix}
-            <span
+            <Clickable
                 className="ResourceCodePreview-Target"
                 onClick={event => {
                     event.stopPropagation();
                     onJump(target);
                 }}>
                 {branchLabel(disassembly, target)}
-            </span>
+            </Clickable>
         </span>
     );
 }

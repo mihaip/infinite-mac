@@ -1,8 +1,9 @@
-import {useRef, useState} from "react";
+import {useCallback, useRef, useState} from "react";
 import * as varz from "@/lib/varz";
 import {Drawer, DrawerContents} from "@/controls/Drawer";
 import {ResourceEventList} from "@/app/resources/ResourceEventList";
 import {ResourceDetail} from "@/app/resources/ResourceDetail";
+import {ResourceNavigationProvider} from "@/app/resources/useResourceNavigation";
 import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
 import resourcesIcon from "@/Images/Resources.png";
@@ -41,12 +42,19 @@ export function ResourceEvents({
     store,
     search,
     onSearchChange,
+    initialEvent,
+    onBackToEvents,
 }: {
     store: ResourceEventsStore;
     search: string;
     onSearchChange: (value: string) => void;
+    initialEvent?: ResourceLoadEvent;
+    onBackToEvents?: () => void;
 }) {
-    const [selectedEvent, setSelectedEvent] = useState<ResourceLoadEvent>();
+    const {history, openResource, goBack} = useNavigationHistory(
+        initialEvent,
+        onBackToEvents
+    );
     return (
         <div
             className="ResourceEvents"
@@ -56,16 +64,40 @@ export function ResourceEvents({
                 store={store}
                 search={search}
                 onSearchChange={onSearchChange}
-                onSelect={setSelectedEvent}
-                hidden={selectedEvent !== undefined}
+                onSelect={openResource}
             />
-            {selectedEvent && (
-                <ResourceDetail
-                    event={selectedEvent}
-                    store={store}
-                    onBack={() => setSelectedEvent(undefined)}
-                />
-            )}
+            {history.map((event, index) => (
+                <ResourceNavigationProvider
+                    key={index}
+                    value={{event, store, openResource}}>
+                    <ResourceDetail
+                        event={event}
+                        store={store}
+                        onBack={goBack}
+                    />
+                </ResourceNavigationProvider>
+            ))}
         </div>
     );
+}
+
+function useNavigationHistory(
+    initialEvent: ResourceLoadEvent | undefined,
+    onBackToEvents: (() => void) | undefined
+) {
+    const [history, setHistory] = useState<ResourceLoadEvent[]>(
+        initialEvent ? [initialEvent] : []
+    );
+    const openResource = useCallback((event: ResourceLoadEvent) => {
+        setHistory(previous =>
+            previous.at(-1) === event ? previous : [...previous, event]
+        );
+    }, []);
+    function goBack() {
+        if (history.length === 1) {
+            onBackToEvents?.();
+        }
+        setHistory(previous => previous.slice(0, -1));
+    }
+    return {history, openResource, goBack};
 }
