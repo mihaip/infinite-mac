@@ -10,6 +10,8 @@ export type ResourceLoadEvent = {
     /** Captured before the first named application was observed. */
     isStartup?: boolean;
     isRom?: boolean;
+    /** Loaded from the active System file, regardless of its localized name. */
+    isSystem?: boolean;
     name?: string;
     file?: OpenFileInfo & {path?: string};
     data: Uint8Array;

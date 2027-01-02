@@ -10,16 +10,42 @@ import {
     ResourcePreviews,
 } from "@/emulator/ui/resource-preview";
 
+type ResourceSource = ResourceLoadEvent | "system" | "rom";
+export type ResourceSources = ResourceSource | readonly ResourceSource[];
+
+/** Search the originating file first, including when it is the System file or ROM. */
+export function withSystemFallback(
+    origin: ResourceLoadEvent
+): ResourceSource[] {
+    if (origin.isRom) return ["rom", "system"];
+    if (origin.isSystem) return ["system", "rom"];
+    return [origin, "system", "rom"];
+}
+
 export class ResourceEventsStore {
     #index = new ResourceIndex();
     readonly previews = new ResourcePreviews(this.#index);
 
+    /** Try all candidate types in each source before moving to the next. */
     findResource(
-        origin: ResourceLoadEvent,
-        type: string,
+        source: ResourceSources,
+        type: string | readonly string[],
         resourceId: number
     ): ResourceLoadEvent | undefined {
-        return this.#index.findResource(origin, type, resourceId);
+        const sources = Array.isArray(source) ? source : [source];
+        const types = typeof type === "string" ? [type] : type;
+        for (const location of sources) {
+            for (const candidate of types) {
+                const resource = this.#index.findResource(
+                    location,
+                    candidate,
+                    resourceId
+                );
+                if (resource) {
+                    return resource;
+                }
+            }
+        }
     }
 
     append(message: ResourceEventsMessage) {
@@ -81,15 +107,13 @@ export class ResourceIndex {
         }
     }
 
-    /**
-     * Resolve a reference within the originating resource's source file.
-     */
+    /** Look up a resource in exactly one file or ROM. */
     findResource(
-        origin: ResourceLoadEvent,
+        source: ResourceSource,
         type: string,
         resourceId: number
     ): ResourceLoadEvent | undefined {
-        const key = resourceKey(origin, type, resourceId);
+        const key = resourceKey(source, type, resourceId);
         return key === undefined ? undefined : this.#resourcesByKey.get(key);
     }
 
@@ -101,16 +125,20 @@ export class ResourceIndex {
 }
 
 function resourceKey(
-    origin: ResourceLoadEvent,
+    source: ResourceSource,
     type: string,
     resourceId: number
 ): string | undefined {
-    if (origin.isRom) return JSON.stringify(["rom", type, resourceId]);
-    if (!origin.file?.path) return undefined;
+    if (typeof source === "string") {
+        return JSON.stringify([source, type, resourceId]);
+    }
+    if (source.isRom) return JSON.stringify(["rom", type, resourceId]);
+    if (source.isSystem) return JSON.stringify(["system", type, resourceId]);
+    if (!source.file?.path) return undefined;
     return JSON.stringify([
         "file",
-        origin.file.volume?.creationDate,
-        origin.file.path,
+        source.file.volume?.creationDate,
+        source.file.path,
         type,
         resourceId,
     ]);

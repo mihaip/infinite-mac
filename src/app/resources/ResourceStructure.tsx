@@ -15,6 +15,10 @@ import {
 } from "@/app/resources/ResourcePreview";
 import {type DecodedBitmap} from "@/emulator/common/toolbox/bitmap-decoding";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
+import {
+    type ResourceSources,
+    withSystemFallback,
+} from "@/emulator/ui/resource-events";
 import {ResourceLink} from "@/app/resources/ResourceLink";
 import {registerResourceStructure} from "@/emulator/ui/resource-structure";
 import {
@@ -170,6 +174,7 @@ function ResourceFields({
                     },
                     index
                 ) => {
+                    const link = reference && fieldLink(event, reference);
                     const row = (
                         <Clickable
                             key={index}
@@ -188,10 +193,8 @@ function ResourceFields({
                             <strong>{name}</strong>
                             <span className="ResourceStructure-Value">
                                 <span>
-                                    {reference ? (
-                                        <ResourceLink
-                                            origin={event}
-                                            reference={reference}>
+                                    {link ? (
+                                        <ResourceLink {...link}>
                                             {value}
                                         </ResourceLink>
                                     ) : (
@@ -211,10 +214,10 @@ function ResourceFields({
                                         small={children !== undefined}
                                     />
                                 )}
-                                {reference &&
+                                {link &&
                                     hasResourceBitmapPreview(reference) && (
                                         <ResourceReferencePreview
-                                            origin={event}
+                                            origin={link.origin}
                                             reference={reference}
                                             small={children !== undefined}
                                         />
@@ -243,6 +246,35 @@ function ResourceFields({
     );
 }
 
+function fieldLink(origin: ResourceLoadEvent, reference: ResourceReference) {
+    const {type, resourceId} = reference;
+    if (
+        origin.type === "DITL" &&
+        type === "ICON" &&
+        STANDARD_ALERT_ICON_IDS.has(resourceId)
+    ) {
+        // A local cicn takes precedence over a System ICON. Within a file,
+        // link to the named ICON and prefer its color variant for the preview.
+        return {
+            origin: withSystemFallback(origin),
+            reference: {type: ["ICON", "cicn"], resourceId},
+        };
+    }
+    if (
+        (origin.type === "acur" || origin.type === "TOOL") &&
+        type === "CURS" &&
+        STANDARD_CURSOR_IDS.has(resourceId)
+    ) {
+        return {origin: withSystemFallback(origin), reference};
+    }
+    return {origin, reference};
+}
+
+// MPW Dialogs.h: stopIcon, noteIcon, cautionIcon.
+const STANDARD_ALERT_ICON_IDS = new Set([0, 1, 2]);
+// MPW ToolUtils.h: iBeamCursor, crossCursor, plusCursor, watchCursor.
+const STANDARD_CURSOR_IDS = new Set([1, 2, 3, 4]);
+
 function ResourceFieldBitmapPreview({
     bitmap,
     name,
@@ -269,7 +301,7 @@ function ResourceReferencePreview({
     reference,
     small,
 }: {
-    origin: ResourceLoadEvent;
+    origin: ResourceSources;
     reference: ResourceReference;
     small: boolean;
 }) {

@@ -12,6 +12,7 @@ import {
 } from "@/emulator/common/toolbox/resource-manager";
 import {readCurrentProcessName} from "@/emulator/common/toolbox/processes";
 import {OpenFileInfoCache} from "@/emulator/common/toolbox/files";
+import {LowMem} from "@/emulator/common/toolbox/lowmem";
 import {FilePathResolver} from "@/emulator/worker/file-paths";
 import {type EmulatorWorkerDisksApi} from "@/emulator/worker/disks";
 
@@ -150,6 +151,11 @@ export class EmulatorWorkerResourceEvents {
             processName,
             isStartup: !this.#hasSeenApplication,
             isRom: block.isRom,
+            // ResourceMgr.a, InitResources: the ROM map temporarily serves as
+            // SysMapHndl until the System file is open.
+            isSystem:
+                !block.isRom &&
+                metadata.mapHandle === memory.pointer(LowMem.SysMapHndl),
             data: memory.bytes(block.address, block.size).slice(),
         };
 

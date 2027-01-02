@@ -1,6 +1,9 @@
 import {createContext, useContext, useMemo, useSyncExternalStore} from "react";
 import {type ResourceLoadEvent} from "@/emulator/common/resource-events";
-import {type ResourceEventsStore} from "@/emulator/ui/resource-events";
+import {
+    type ResourceEventsStore,
+    type ResourceSources,
+} from "@/emulator/ui/resource-events";
 
 /**
  * @fileoverview The resource store and navigation are shared across views.
@@ -45,21 +48,14 @@ export function ResourcesContextProvider({
     );
 }
 
-/**
- * Subscribe to a resource in the origin's source file. If several types are
- * acceptable, the first available one wins, even if it arrives later.
- */
+/** Refresh links when a preferred resource arrives after a fallback. */
 export function useRelatedResource(
-    origin: ResourceLoadEvent,
+    source: ResourceSources,
     type: string | readonly string[],
     resourceId: number
 ): ResourceLoadEvent | undefined {
     const {store} = useResourcesContext();
-    const types = typeof type === "string" ? [type] : type;
-    return useSyncExternalStore(store.subscribe, () => {
-        for (const candidate of types) {
-            const resource = store.findResource(origin, candidate, resourceId);
-            if (resource) return resource;
-        }
-    });
+    return useSyncExternalStore(store.subscribe, () =>
+        store.findResource(source, type, resourceId)
+    );
 }

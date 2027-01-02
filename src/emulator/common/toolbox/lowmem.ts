@@ -6,5 +6,6 @@ export const LowMem = {
     FSFCBLen: 0x03f6,
     CurApName: 0x0910,
     TopMapHndl: 0x0a50,
+    SysMapHndl: 0x0a54,
     MMU32Bit: 0x0cb2,
 } as const;
