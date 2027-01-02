@@ -49,6 +49,8 @@ export type MachineDef = EmulatorDef & {
     name: string;
     cpu: EmulatorCpu;
     speedGovernorTargetIPS?: number; // If specified, use the speed governor to try to hit this target IPS.
+    // Use instruction-based timers instead of the host clock in DingusPPC.
+    disableRealtime?: boolean;
     romPath: string;
     gestaltID: number;
     modifier?: "FDHD";
@@ -677,6 +679,9 @@ export const IMAC_G3: MachineDef = {
     romPath: iMacG3233BootRomPath,
     gestaltID: 406,
     emulatorType: "DingusPPC",
+    // The iMac ROM can miss short hardware signals and hang in a polling loop
+    // when guest timers advance with the host clock.
+    disableRealtime: true,
     prefsPath: emptyPrefsPath,
     bezelStyle: "Pinstripes",
     supportedScreenSizes: {
