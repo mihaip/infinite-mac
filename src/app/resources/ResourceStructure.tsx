@@ -13,6 +13,10 @@ import {
     ResourceThumbnail,
     ResourcePreviewBitmap,
 } from "@/app/resources/ResourcePreview";
+import {
+    BITMAP_FONT_TYPES,
+    readBitmapFontFields,
+} from "@/emulator/common/toolbox/resources/bitmap-fonts";
 import {type DecodedBitmap} from "@/emulator/common/toolbox/bitmap-decoding";
 import {useResourceByteSelection} from "@/app/resources/useResourceByteSelection";
 import {
@@ -78,6 +82,9 @@ import {
 } from "@/emulator/common/toolbox/resources/colors";
 import {
     readFontFamilyFields,
+    readFontInfoFields,
+    readFontListFields,
+    readReservedFontFamilyFields,
     readFontWidthFields,
     readReservedFontFields,
     readFontDirectoryFields,
@@ -267,6 +274,16 @@ function fieldLink(origin: ResourceLoadEvent, reference: ResourceReference) {
     ) {
         return {origin: withSystemFallback(origin), reference};
     }
+    if (FONT_TYPES.has(type)) {
+        const types =
+            origin.type === "FOND" && type === "NFNT"
+                ? BITMAP_FONT_TYPES
+                : type;
+        return {
+            origin: withSystemFallback(origin),
+            reference: {type: types, resourceId},
+        };
+    }
     return {origin, reference};
 }
 
@@ -274,6 +291,7 @@ function fieldLink(origin: ResourceLoadEvent, reference: ResourceReference) {
 const STANDARD_ALERT_ICON_IDS = new Set([0, 1, 2]);
 // MPW ToolUtils.h: iBeamCursor, crossCursor, plusCursor, watchCursor.
 const STANDARD_CURSOR_IDS = new Set([1, 2, 3, 4]);
+const FONT_TYPES = new Set(["FOND", "sfnt", ...BITMAP_FONT_TYPES]);
 
 function ResourceFieldBitmapPreview({
     bitmap,
@@ -347,6 +365,12 @@ registerResourceStructure("dlle", readCStringFields);
 registerResourceStructure("vers", readVersionFields);
 registerResourceStructure("SIZE", readApplicationSizeFields);
 registerResourceStructure("cfrg", readCodeFragmentFields);
+for (const type of BITMAP_FONT_TYPES) {
+    registerResourceStructure(type, readBitmapFontFields);
+}
+registerResourceStructure("finf", readFontInfoFields);
+registerResourceStructure("flst", readFontListFields);
+registerResourceStructure("resf", readReservedFontFamilyFields);
 registerResourceStructure("FOND", readFontFamilyFields);
 registerResourceStructure("FREF", readFileReferenceFields);
 registerResourceStructure("FDIR", readFontDirectoryFields);

@@ -31,6 +31,9 @@ import {ImageWell} from "@/controls/ImageWell";
 import {useResourcePreview} from "@/app/resources/useResourcePreview";
 import {createCodePreview} from "@/app/resources/ResourceCodePreview";
 import {createSoundPreview} from "@/app/resources/ResourceSoundPreview";
+import {ResourcePreviewError} from "@/app/resources/ResourcePreviewError";
+import {createFontPreview} from "@/app/resources/ResourceFontPreview";
+import {BITMAP_FONT_TYPES} from "@/emulator/common/toolbox/resources/bitmap-fonts";
 import {decodeSystemErrorIcons} from "@/emulator/common/toolbox/resources/system-errors";
 
 export function ResourcePreview({event}: {event: ResourceLoadEvent}) {
@@ -85,12 +88,20 @@ export function ResourceThumbnail({
     );
 }
 
-export function ResourcePreviewMetadata({event}: {event: ResourceLoadEvent}) {
+export function ResourcePreviewMetadata({
+    event,
+    detail = false,
+}: {
+    event: ResourceLoadEvent;
+    detail?: boolean;
+}) {
     const preview = useResourcePreview(event);
-    if (preview?.type === "react" && preview.metadata) {
-        return (
-            <span className="ResourcePreviewMetadata">{preview.metadata}</span>
-        );
+    if (preview?.type === "react") {
+        const metadata = detail
+            ? (preview.detailMetadata ?? preview.metadata)
+            : preview.metadata;
+        if (!metadata) return null;
+        return <span className="ResourcePreviewMetadata">{metadata}</span>;
     }
     if (preview?.type !== "image" || !preview.images.length) return null;
     const dimensions = [
@@ -216,6 +227,14 @@ registerResourcePreviewer("PICT", {
     },
 });
 
+for (const type of BITMAP_FONT_TYPES) {
+    registerResourcePreviewer(type, {
+        type: "react",
+        supports: event => event.data.length > 0,
+        generator: createFontPreview,
+    });
+}
+
 registerResourcePreviewer("snd ", {
     type: "react",
     generator: createSoundPreview,
@@ -237,12 +256,4 @@ for (const type of STANDALONE_CODE_TYPES) {
         supports: event => isClassic68KCode(event.data),
         generator: event => createCodePreview(event),
     });
-}
-
-function ResourcePreviewError({message}: {message: string}) {
-    return (
-        <div className="ResourcePreviewError">
-            Could not render preview: {message}
-        </div>
-    );
 }

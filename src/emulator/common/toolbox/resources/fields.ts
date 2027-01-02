@@ -161,16 +161,20 @@ export function hex(value: number): string {
 export function flags(
     definitions: Record<number, string>
 ): (value: number) => string {
-    return value => {
-        const names = Object.entries(definitions)
-            .filter(([mask]) => value & Number(mask))
-            .map(([, label]) => label);
-        return [hex(value), ...names].join("\n");
-    };
+    return value => [hex(value), ...flagNames(definitions, value)].join("\n");
+}
+
+function flagNames(
+    definitions: Record<number, string>,
+    value: number
+): string[] {
+    return Object.entries(definitions)
+        .filter(([mask]) => value & Number(mask))
+        .map(([, label]) => label);
 }
 
 // MacTypes.h, Style (formerly Quickdraw.h).
-export const textStyle: (value: number) => string = flags({
+const TEXT_STYLES = {
     0x01: "Bold",
     0x02: "Italic",
     0x04: "Underline",
@@ -178,7 +182,13 @@ export const textStyle: (value: number) => string = flags({
     0x10: "Shadow",
     0x20: "Condensed",
     0x40: "Extended",
-});
+};
+
+export const textStyle: (value: number) => string = flags(TEXT_STYLES);
+
+export function textStyleNames(value: number): string[] {
+    return flagNames(TEXT_STYLES, value);
+}
 
 /** Each nibble stores a decimal digit, so its hexadecimal spelling is decimal text. */
 export function bcd(value: number): string {

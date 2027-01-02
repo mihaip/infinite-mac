@@ -84,7 +84,10 @@ export function ResourceDetail({
                             title="Preview"
                             action={
                                 <>
-                                    <ResourcePreviewMetadata event={event} />
+                                    <ResourcePreviewMetadata
+                                        event={event}
+                                        detail
+                                    />
                                     <ResourcePreviewActions event={event} />
                                 </>
                             }>

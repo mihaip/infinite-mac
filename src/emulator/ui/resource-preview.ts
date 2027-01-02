@@ -119,6 +119,7 @@ export type ResourceReactPreview = {
     element: ReactElement;
     thumbnail?: ReactElement;
     metadata?: string;
+    detailMetadata?: ReactElement;
     download?: ResourcePreviewDownload;
 };
 

@@ -1,0 +1,100 @@
+.ResourceFontPreview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+
+.ResourceFontPreview-Controls,
+.ResourceFontPreview-Metrics {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ResourceFontPreview-Controls input {
+    flex: 1;
+    min-width: 0;
+}
+
+.ResourceFontPreview-Sample {
+    background: #fff;
+    outline: 1px dotted #000;
+    outline-offset: -1px;
+    padding: 14px 10px;
+}
+
+.ResourceFontPreview-Lines {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: auto;
+    max-height: 160px;
+}
+
+.ResourceFontPreview-Word {
+    display: flex;
+    flex: none;
+}
+
+.ResourceFontPreview-Glyph {
+    --glyph-image: var(--font-bitmap) var(--glyph-x) 0 /
+        calc(var(--font-bitmap-width) * var(--zoom) * 1px) 100% no-repeat;
+    display: block;
+    position: relative;
+    height: calc(var(--font-bitmap-height) * var(--zoom) * 1px);
+    background: var(--glyph-image);
+    image-rendering: pixelated;
+}
+
+.ResourceFontPreview-Inspector {
+    line-height: 20px;
+}
+
+.ResourceFontPreview-Grid {
+    display: grid;
+    grid-template-columns: repeat(
+        16,
+        minmax(max(20px, var(--glyph-width)), 1fr)
+    );
+    margin-block: 6px;
+    max-height: 160px;
+    overflow: auto;
+    gap: 1px;
+    background: #ddd;
+}
+
+.ResourceFontPreview-Cell {
+    display: grid;
+    place-items: center;
+    min-height: 22px;
+    overflow: hidden;
+    background: #fff;
+    cursor: pointer;
+}
+
+.ResourceFontPreview-Cell .ResourceFontPreview-Glyph {
+    position: static;
+}
+
+.ResourceFontPreview-Cell:hover:not(.ResourceFontPreview-Selected) {
+    background: #f3f3f3;
+}
+
+.ResourceFontPreview-Selected {
+    background: var(--appearance-selection-background);
+}
+
+.ResourceFontPreview-Selected .ResourceFontPreview-Glyph {
+    background: var(--appearance-selection-foreground);
+    mask: var(--glyph-image);
+}
+
+.ResourceFontPreview-Advance {
+    position: relative;
+    border-inline: 1px dotted #888;
+}
+
+.ResourceFontPreview-Baseline {
+    position: absolute;
+    inset-inline: -4px;
+    border-top: 1px solid #ac2237;
+}

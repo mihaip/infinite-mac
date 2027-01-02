@@ -44,6 +44,30 @@ export const RESOURCE_PREVIEW_SAMPLES: readonly ResourcePreviewSample[] = [
         data: sampledSound(),
     },
     {
+        id: "font",
+        label: "Bitmapped font (NFNT)",
+        type: "NFNT",
+        resourceId: 128,
+        name: "Mini",
+        data: bitmapFont(),
+        // MPW SysTypes.r, 'FOND' and 'finf': one plain 8 pt face in family 42.
+        relatedResources: [
+            {
+                type: "FOND",
+                resourceId: 42,
+                name: "Mini",
+                data: Uint8Array.from(
+                    words(0, 42, 32, 122, ...Array(21).fill(0), 2, 0, 8, 0, 128)
+                ),
+            },
+            {
+                type: "finf",
+                resourceId: 128,
+                data: Uint8Array.from(words(1, 42, 0, 8)),
+            },
+        ],
+    },
+    {
         id: "code-zero",
         label: "Jump table (CODE 0)",
         type: "CODE",
@@ -642,5 +666,76 @@ function sampledSound(): Uint8Array {
         0,
         60,
         ...samples,
+    ]);
+}
+
+/** MPW SysTypes.r, 'NFNT' (same layout as 'FONT'). */
+function bitmapFont(): Uint8Array {
+    // Five columns per letter, with the top pixel in the low bit.
+    const letters = `
+        7e0909097e 7f49494936 3e41414122 7f4141221c 7f49494941
+        7f09090901 3e4141497a 7f0808087f 00417f4100 2040413f01
+        7f08142241 7f40404040 7f020c027f 7f0408107f 3e4141413e
+        7f09090906 3e4151215e 7f09192946 2649494932 01017f0101
+        3f4040403f 1f2040201f 7f2018207f 6314081463 0304780403
+        6151494543 2054545478 7f48444438 3844444420 384444487f
+        3854545418 087e090102 18a4a4a47c 7f08040478 00447d4000
+        4080847d00 7f10284400 00417f4000 7c04180478 7c08040478
+        3844444438 fc24242418 18242424fc 7c08040408 4854545420
+        043f444020 3c4040207c 1c2040201c 3c4030403c 4428102844
+        1ca0a0a07c 4464544c44
+    `
+        .trim()
+        .split(/\s+/);
+    const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    const columns: number[] = [];
+    const locations = [];
+    const widths = [];
+    const first = 32;
+    const last = 122;
+    for (let code = first; code <= last + 1; code++) {
+        const char = String.fromCharCode(code);
+        const glyph =
+            code === last + 1
+                ? "7f4141417f"
+                : char === "."
+                  ? "40"
+                  : letters[characters.indexOf(char)];
+        locations.push(columns.length);
+        widths.push(char === " " ? 3 : glyph ? glyph.length / 2 + 1 : 0xffff);
+        if (glyph) {
+            for (let i = 0; i < glyph.length; i += 2)
+                columns.push(parseInt(glyph.slice(i, i + 2), 16));
+        }
+    }
+    locations.push(columns.length);
+    const rowWords = Math.ceil(columns.length / 16);
+    const bitmap = new Uint8Array(rowWords * 2 * 8);
+    columns.forEach((column, x) => {
+        for (let y = 0; y < 8; y++) {
+            if (column & (1 << y))
+                bitmap[y * rowWords * 2 + (x >> 3)] |= 0x80 >> (x & 7);
+        }
+    });
+    // Five words remain in FontRec starting at owTLoc itself.
+    const widthOffset = 5 + bitmap.length / 2 + locations.length;
+    return Uint8Array.from([
+        ...words(
+            0x9000,
+            first,
+            last,
+            6,
+            0,
+            -1,
+            5,
+            8,
+            widthOffset,
+            7,
+            1,
+            1,
+            rowWords
+        ),
+        ...bitmap,
+        ...words(...locations, ...widths, 0xffff),
     ]);
 }
